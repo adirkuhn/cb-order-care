@@ -3,6 +3,7 @@
 namespace CbOrderCare\WordPress;
 
 use CbOrderCare\Domain\Settings;
+use CbOrderCare\WooCommerce\EmailDates;
 use CbOrderCare\WooCommerce\OrderReceivedEmail;
 use WC_Order;
 use WC_Order_Item_Product;
@@ -51,15 +52,19 @@ final class EmailPreview
     {
         // The texts must show whatever the mode is, and only once.
         $this->registered->unregister();
-        $shown = new OrderReceivedEmail(Settings::fromArray(['mode' => Settings::MODE_LIVE] + $this->settings->toArray()));
+        $live = Settings::fromArray(['mode' => Settings::MODE_LIVE] + $this->settings->toArray());
+        $shown = new OrderReceivedEmail($live);
+        $dates = new EmailDates($live);
 
         $email = WC()->mailer()->get_emails()['WC_Email_Customer_Processing_Order'];
         $switched = switch_to_locale(self::LOCALES[$lang][0]);
         $shown->register();
+        $dates->register();
         $email->init_settings();
         $email->object = $this->exampleOrder();
         $html = $email->style_inline($email->get_content_html());
         $shown->unregister();
+        $dates->unregister();
         if ($switched) {
             restore_previous_locale();
         }
