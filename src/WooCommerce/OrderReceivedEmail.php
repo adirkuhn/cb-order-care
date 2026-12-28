@@ -24,11 +24,14 @@ final class OrderReceivedEmail
     {
         // Before WooCommerce's order table (10).
         add_action('woocommerce_email_order_details', [$this, 'render'], 5, 4);
+        // After WooCommerce's addresses (20).
+        add_action('woocommerce_email_customer_details', [$this, 'renderAddressLink'], 30, 4);
     }
 
     public function unregister(): void
     {
         remove_action('woocommerce_email_order_details', [$this, 'render'], 5);
+        remove_action('woocommerce_email_customer_details', [$this, 'renderAddressLink'], 30);
     }
 
     public function render(mixed $order, mixed $sentToAdmin = false, mixed $plainText = false, mixed $email = null): void
@@ -53,9 +56,26 @@ final class OrderReceivedEmail
             : MessageHtml::render($message, $url, $texts->get('button')); // escapes every text itself
     }
 
+    public function renderAddressLink(mixed $order, mixed $sentToAdmin = false, mixed $plainText = false, mixed $email = null): void
+    {
+        if ($sentToAdmin || !$order instanceof WC_Order || !is_object($email) || ($email->id ?? '') !== self::EMAIL_ID || !$this->isFor($order)) {
+            return;
+        }
+        $texts = PageTexts::in(self::lang());
+        $url = MyOrderLink::addressUrl($order, $texts->lang);
+        echo $plainText
+            ? "\n" . $texts->get('address_question') . "\n" . $texts->get('address_button') . ': ' . esc_url_raw($url) . "\n\n"
+            : MessageHtml::addressLink($texts->get('address_question'), $url, $texts->get('address_button'));
+    }
+
+    private function isFor(WC_Order $order): bool
+    {
+        return $this->settings->isActiveFor($order->get_billing_email()) && !$this->isPos($order);
+    }
+
     private function message(WC_Order $order): ?OrderMessage
     {
-        if (!$this->settings->isActiveFor($order->get_billing_email()) || $this->isPos($order)) {
+        if (!$this->isFor($order)) {
             return null;
         }
         $date = $order->get_date_paid() ?? $order->get_date_created();

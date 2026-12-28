@@ -39,7 +39,7 @@ final class MyOrderView
     }
 
     /** @param array{error?: string, input?: array, fields?: string[]} $failed the form that was refused */
-    public static function order(WC_Order $order, PageTexts $texts, string $done = '', array $failed = []): string
+    public static function order(WC_Order $order, PageTexts $texts, string $done = '', array $failed = [], bool $editAddress = false): string
     {
         $tracking = OrderAddresses::tracking($order);
         $title = $texts->get('title', $order->get_order_number());
@@ -58,10 +58,12 @@ final class MyOrderView
             $html .= '<p><a class="button" rel="noopener noreferrer" target="_blank" href="' . esc_url($tracking->url) . '">' . esc_html($texts->get('track', $tracking->carrier)) . '</a></p>';
         }
         $html .= '</section>' . self::email($order, $texts, $failed);
-        if (OrderAddresses::isShipped($order)) {
-            $html .= self::address($order, 'shipping', $texts, $failed);
+        $html .= '<div id="address">';
+        $shipped = OrderAddresses::isShipped($order);
+        if ($shipped) {
+            $html .= self::address($order, 'shipping', $texts, $failed, $editAddress);
         }
-        return self::page($texts, $title, $html . self::address($order, 'billing', $texts, $failed));
+        return self::page($texts, $title, $html . self::address($order, 'billing', $texts, $failed, $editAddress && !$shipped) . '</div>');
     }
 
     private static function email(WC_Order $order, PageTexts $texts, array $failed): string
@@ -84,7 +86,7 @@ final class MyOrderView
             . '<button name="do" value="email">' . esc_html($texts->get('email_change')) . '</button></form></details></section>';
     }
 
-    private static function address(WC_Order $order, string $type, PageTexts $texts, array $failed): string
+    private static function address(WC_Order $order, string $type, PageTexts $texts, array $failed, bool $open): string
     {
         $current = OrderAddresses::of($order, $type);
         $html = '<section><h2>' . esc_html($texts->get($type . '_title')) . '</h2><p>' . esc_html($texts->get('address_now', $current->masked())) . '</p>';
@@ -94,7 +96,7 @@ final class MyOrderView
 
         $mine = ($failed['input']['do'] ?? '') === $type;
         $input = $mine ? $failed['input'] : [];
-        $html .= '<details' . ($mine ? ' open' : '') . '><summary>' . esc_html($texts->get('address_edit')) . '</summary><p>' . esc_html($texts->get('address_hint')) . '</p><form method="post">';
+        $html .= '<details' . ($mine || $open ? ' open' : '') . '><summary>' . esc_html($texts->get('address_edit')) . '</summary><p>' . esc_html($texts->get('address_hint')) . '</p><form method="post">';
         $states = OrderAddresses::states($current->fields['country']);
         foreach (Address::FIELDS as $name) {
             if ($name === 'state' && $states === []) {

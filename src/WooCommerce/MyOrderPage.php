@@ -62,7 +62,7 @@ final class MyOrderPage
         }
         if (!$posted) {
             $done = self::param($_GET, 'done');
-            return [200, MyOrderView::order($order, $texts, in_array($done, ['email_ok', 'email_sent', 'address'], true) ? $texts->get('done_' . $done) : '')];
+            return [200, MyOrderView::order($order, $texts, in_array($done, ['email_ok', 'email_sent', 'address'], true) ? $texts->get('done_' . $done) : '', [], self::param($_GET, 'edit') === 'address')];
         }
 
         $result = match (self::param($_POST, 'do')) {

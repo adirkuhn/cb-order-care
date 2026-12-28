@@ -17,6 +17,12 @@ final class MyOrderLink
         return self::address(['o' => $order->get_id(), 'x' => $expires, 'l' => $lang, 't' => self::link($order, $expires)->token()]);
     }
 
+    /** The same page, with the address form open. */
+    public static function addressUrl(WC_Order $order, string $lang): string
+    {
+        return self::url($order, $lang) . '&edit=address#address';
+    }
+
     /** Only confirms an email address: it does not open the order. */
     public static function confirmUrl(WC_Order $order, string $code, string $lang): string
     {

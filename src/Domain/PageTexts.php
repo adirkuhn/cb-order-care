@@ -8,6 +8,8 @@ final class PageTexts
     private const TEXTS = [
         'pt' => [
             'button' => 'Ver ou corrigir meu pedido',
+            'address_question' => 'O endereço está errado? Corrija antes do envio.',
+            'address_button' => 'Corrigir meu endereço',
             'title' => 'Pedido nº %s',
             'stage_processing' => 'Estamos preparando o seu pedido.',
             'stage_label' => 'Seu pedido está pronto para envio ou já está a caminho.',
@@ -70,6 +72,8 @@ final class PageTexts
         ],
         'nl' => [
             'button' => 'Mijn bestelling bekijken of corrigeren',
+            'address_question' => 'Klopt het adres niet? Corrigeer het vóór de verzending.',
+            'address_button' => 'Mijn adres corrigeren',
             'title' => 'Bestelling %s',
             'stage_processing' => 'We maken je bestelling klaar.',
             'stage_label' => 'Je bestelling is klaar voor verzending of al onderweg.',
@@ -132,6 +136,8 @@ final class PageTexts
         ],
         'en' => [
             'button' => 'View or correct my order',
+            'address_question' => 'Is the address wrong? Correct it before we ship.',
+            'address_button' => 'Correct my address',
             'title' => 'Order %s',
             'stage_processing' => 'We are preparing your order.',
             'stage_label' => 'Your order is ready to ship or already on its way.',

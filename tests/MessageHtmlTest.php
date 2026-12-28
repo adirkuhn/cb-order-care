@@ -34,6 +34,14 @@ final class MessageHtmlTest extends TestCase
         self::assertStringContainsString('&lt;b&gt;x&lt;/b&gt;', $html);
     }
 
+    public function test_address_link_is_a_button_of_its_own(): void
+    {
+        $html = MessageHtml::addressLink('Endereço <errado>?', 'https://shop.example/?o=1&t=a#address', 'Corrigir');
+        self::assertStringContainsString('href="https://shop.example/?o=1&amp;t=a#address"', $html);
+        self::assertStringContainsString('Endereço &lt;errado&gt;?', $html);
+        self::assertStringContainsString('>Corrigir</a>', $html);
+    }
+
     public function test_link_to_the_order_page_comes_last(): void
     {
         $s = Settings::fromArray([]);
