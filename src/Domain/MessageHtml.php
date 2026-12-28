@@ -1,0 +1,33 @@
+<?php
+
+namespace CbOrderCare\Domain;
+
+/** The message as email HTML: inline styles, and a table for the date block because Outlook ignores padding on a div. */
+final class MessageHtml
+{
+    public static function render(OrderMessage $message): string
+    {
+        $html = '<div style="margin:0 0 32px;">';
+        foreach ($message->intro as $paragraph) {
+            $html .= '<p style="margin:0 0 20px;">' . self::escape($paragraph) . '</p>';
+        }
+        if ($message->delivery !== null) {
+            $html .= '<table cellpadding="0" cellspacing="0" border="0" width="100%" role="presentation" style="margin:12px 0 28px;border-collapse:separate;">'
+                . '<tr><td align="center" bgcolor="#f3f8f4" style="padding:24px 16px;background-color:#f3f8f4;border:1px solid #cfe3d4;border-radius:6px;text-align:center;">'
+                . '<p style="margin:0 0 12px;font-size:13px;color:#4a5b4f;">' . self::escape($message->delivery->label) . '</p>'
+                . '<p style="margin:0;font-size:18px;line-height:1.5;font-weight:bold;color:#1a5c2c;">'
+                . self::escape($message->delivery->from) . ' –<br>' . self::escape($message->delivery->to) . '</p>'
+                . '</td></tr></table>';
+        }
+        if ($message->notice !== '') {
+            $html .= '<p style="margin:0 0 20px;">' . self::escape($message->notice) . '</p>';
+        }
+
+        return $html . '</div>';
+    }
+
+    private static function escape(string $text): string
+    {
+        return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+    }
+}

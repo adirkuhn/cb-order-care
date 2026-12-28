@@ -2,6 +2,7 @@
 
 namespace CbOrderCare\WooCommerce;
 
+use CbOrderCare\Domain\MessageHtml;
 use CbOrderCare\Domain\OrderMessage;
 use CbOrderCare\Domain\Settings;
 use CbOrderCare\Domain\ShippingKind;
@@ -24,37 +25,35 @@ final class OrderReceivedEmail
         add_action('woocommerce_email_order_details', [$this, 'render'], 5, 4);
     }
 
+    public function unregister(): void
+    {
+        remove_action('woocommerce_email_order_details', [$this, 'render'], 5);
+    }
+
     public function render(mixed $order, mixed $sentToAdmin = false, mixed $plainText = false, mixed $email = null): void
     {
         if ($sentToAdmin || !$order instanceof WC_Order || !is_object($email) || ($email->id ?? '') !== self::EMAIL_ID) {
             return;
         }
         try {
-            $paragraphs = $this->paragraphs($order);
+            $message = $this->message($order);
         } catch (Throwable $e) {
             // The customer must get the order email, with or without our texts.
             wc_get_logger()->error('Order email texts: ' . $e->getMessage(), ['source' => 'cb-order-care']);
             return;
         }
-        if ($paragraphs === []) {
+        if ($message === null) {
             return;
         }
-        if ($plainText) {
-            echo wp_strip_all_tags(implode("\n\n", $paragraphs)) . "\n\n"; // text/plain: no HTML entities
-            return;
-        }
-        echo '<div style="margin:0 0 24px;padding:12px 16px;border-left:4px solid #1a7f37;background-color:#f3f8f4;">';
-        foreach ($paragraphs as $i => $paragraph) {
-            printf('<p style="margin:%s;">%s</p>', $i === count($paragraphs) - 1 ? '0' : '0 0 10px', esc_html($paragraph));
-        }
-        echo '</div>';
+        echo $plainText
+            ? wp_strip_all_tags(implode("\n\n", $message->paragraphs())) . "\n\n" // text/plain: no HTML entities
+            : MessageHtml::render($message); // escapes every text itself
     }
 
-    /** @return string[] */
-    private function paragraphs(WC_Order $order): array
+    private function message(WC_Order $order): ?OrderMessage
     {
         if (!$this->settings->isActiveFor($order->get_billing_email()) || $this->isPos($order)) {
-            return [];
+            return null;
         }
         $date = $order->get_date_paid() ?? $order->get_date_created();
         $ordered = (new DateTimeImmutable('@' . ($date ? $date->getTimestamp() : time())))->setTimezone(wp_timezone());
@@ -67,7 +66,7 @@ final class OrderReceivedEmail
             ShippingKind::isParcel($methods),
             $this->settings->times(),
             $this->settings->calendar()
-        )->paragraphs();
+        );
     }
 
     private function isPos(WC_Order $order): bool

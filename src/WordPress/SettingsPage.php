@@ -3,7 +3,6 @@
 namespace CbOrderCare\WordPress;
 
 use CbOrderCare\Domain\Holiday;
-use CbOrderCare\Domain\OrderMessage;
 use CbOrderCare\Domain\Settings;
 use DateTimeImmutable;
 
@@ -98,12 +97,22 @@ final class SettingsPage
             );
         }
 
-        echo '<tr><th scope="row">' . esc_html__('Exemplo: pedido feito agora (Holanda)', 'cb-order-care') . '</th><td>';
-        foreach (['pt', 'nl', 'en'] as $lang) {
-            $message = OrderMessage::for(new DateTimeImmutable('now', wp_timezone()), $lang, 'NL', true, $s->times(), $s->calendar());
-            printf('<p lang="%1$s"><strong>%2$s</strong> %3$s</p>', esc_attr($lang), esc_html(strtoupper($lang)), esc_html(implode(' ', $message->paragraphs())));
+        echo '</table>';
+        $this->preview();
+    }
+
+    private function preview(): void
+    {
+        echo '<h3 id="cboc-preview">' . esc_html__('Visualização do e-mail', 'cb-order-care') . '</h3>';
+        echo '<p>' . esc_html__('Exemplo de um pedido feito agora na Holanda, com as configurações salvas. Salve para ver suas mudanças.', 'cb-order-care') . '</p><p>';
+        foreach (EmailPreview::LOCALES as $lang => [, $label]) {
+            printf('<a class="button" lang="%s" target="cboc-preview-frame" href="%s">%s</a> ', esc_attr($lang), esc_url(EmailPreview::url($lang)), esc_html($label));
         }
-        echo '</td></tr></table>';
+        printf(
+            '</p><iframe name="cboc-preview-frame" title="%s" src="%s" sandbox="" loading="lazy" style="width:100%%;max-width:760px;height:900px;border:1px solid #c3c4c7;background:#fff"></iframe>',
+            esc_attr__('Visualização do e-mail', 'cb-order-care'),
+            esc_url(EmailPreview::url('pt'))
+        );
     }
 
     private function calendarSection(): void

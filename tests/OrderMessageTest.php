@@ -44,6 +44,23 @@ final class OrderMessageTest extends TestCase
         self::assertCount(1, $this->lines('2026-12-18', 'pt', false));
     }
 
+    public function test_the_expected_delivery_is_a_part_of_its_own(): void
+    {
+        $s = Settings::fromArray([]);
+        $message = OrderMessage::for(new DateTimeImmutable('2026-12-28'), 'pt', 'NL', true, $s->times(), $s->calendar());
+        self::assertSame(['Entrega prevista', 'quarta-feira, 30 de dezembro', 'segunda-feira, 4 de janeiro'], [$message->delivery->label, $message->delivery->from, $message->delivery->to]);
+        self::assertCount(2, $message->intro);
+        self::assertStringContainsString('Ano Novo', $message->notice);
+    }
+
+    public function test_without_a_parcel_there_is_no_delivery_part(): void
+    {
+        $s = Settings::fromArray([]);
+        $message = OrderMessage::for(new DateTimeImmutable('2026-12-28'), 'pt', 'NL', false, $s->times(), $s->calendar());
+        self::assertNull($message->delivery);
+        self::assertSame('', $message->notice);
+    }
+
     public function test_unknown_language_is_portuguese(): void
     {
         self::assertSame($this->lines('2027-09-06', 'pt'), $this->lines('2027-09-06', 'fr'));

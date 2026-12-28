@@ -26,10 +26,12 @@ final class Plugin
             return array_values(array_unique(array_merge($days, $settings->calendar()->closedDays($from, $to))));
         }, 10, 3);
 
+        $email = new OrderReceivedEmail($settings);
         if ($settings->mode !== Settings::MODE_OFF) {
-            (new OrderReceivedEmail($settings))->register();
+            $email->register();
         }
         if (is_admin()) {
+            (new EmailPreview($settings, $email))->register();
             (new SettingsPage($settings))->register();
         }
     }

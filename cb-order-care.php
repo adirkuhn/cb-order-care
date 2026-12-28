@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CB Order Care
  * Description: Shop calendar (holidays and closed days) and a better "order received" email: thank you, shipping time, expected delivery and holiday notice, in the customer's language. Settings: WooCommerce → Calendário e pedidos.
- * Version: 0.1.0
+ * Version: 0.2.0
  * Requires PHP: 8.1
  * WC requires at least: 8.0
  * Text Domain: cb-order-care

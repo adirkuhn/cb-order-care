@@ -11,18 +11,21 @@ final class OrderMessage
         'pt' => [
             'thanks' => 'Muito obrigado pelo seu pedido! Ficamos felizes em levar um pouco do Brasil até você.',
             'ship' => 'Seu pacote será enviado em %s dias úteis, a menos que nossa equipe entre em contato com você sobre algum problema.',
+            'label' => 'Entrega prevista',
             'deliver' => 'Entrega prevista: entre %1$s e %2$s.',
             'holiday' => 'Quer receber antes do feriado (%s)? As transportadoras ficam muito ocupadas nesta época, por isso não podemos garantir que o pacote chegue a tempo.',
         ],
         'nl' => [
             'thanks' => 'Hartelijk dank voor je bestelling! We brengen graag een stukje Brazilië bij je thuis.',
             'ship' => 'Je pakket wordt binnen %s werkdagen verzonden, tenzij ons team contact met je opneemt over een probleem.',
+            'label' => 'Verwachte levering',
             'deliver' => 'Verwachte levering: tussen %1$s en %2$s.',
             'holiday' => 'Wil je je pakket vóór %s ontvangen? Vervoerders hebben het in deze periode erg druk, dus we kunnen niet garanderen dat het op tijd aankomt.',
         ],
         'en' => [
             'thanks' => 'Thank you so much for your order! We are happy to bring a bit of Brazil to your home.',
             'ship' => 'Your package will be shipped within %s business days, unless our team contacts you about a problem.',
+            'label' => 'Expected delivery',
             'deliver' => 'Expected delivery: between %1$s and %2$s.',
             'holiday' => 'Hoping to receive it before %s? Carriers are very busy at this time of year, so we cannot guarantee that it will arrive in time.',
         ],
@@ -38,9 +41,15 @@ final class OrderMessage
         'en' => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     ];
 
-    /** @param string[] $paragraphs */
-    private function __construct(private readonly array $paragraphs)
-    {
+    /**
+     * @param string[] $intro
+     * @param string $notice holiday notice, '' for none
+     */
+    private function __construct(
+        public readonly array $intro,
+        public readonly ?ExpectedDelivery $delivery = null,
+        public readonly string $notice = '',
+    ) {
     }
 
     /** @param bool $parcel false for pickup and booked deliveries, which have no shipping estimate */
@@ -54,23 +63,22 @@ final class OrderMessage
 
         [$min, $max] = $times->ship;
         $estimate = $times->estimate($ordered, $country, $calendar);
-        $paragraphs = [
-            $text['thanks'],
-            sprintf($text['ship'], $min === $max ? (string) $max : "$min-$max"),
-            sprintf($text['deliver'], self::date($estimate->deliverFrom, $lang), self::date($estimate->deliverTo, $lang)),
-        ];
+        $from = self::date($estimate->deliverFrom, $lang);
+        $to = self::date($estimate->deliverTo, $lang);
         $holiday = $calendar->holidayNear($ordered, $estimate->deliverTo);
-        if ($holiday !== null) {
-            $paragraphs[] = sprintf($text['holiday'], $holiday->name($lang));
-        }
 
-        return new self($paragraphs);
+        return new self(
+            [$text['thanks'], sprintf($text['ship'], $min === $max ? (string) $max : "$min-$max")],
+            new ExpectedDelivery($text['label'], $from, $to, sprintf($text['deliver'], $from, $to)),
+            $holiday === null ? '' : sprintf($text['holiday'], $holiday->name($lang)),
+        );
     }
 
-    /** @return string[] plain text */
+    /** @return string[] everything as plain text, one paragraph each */
     public function paragraphs(): array
     {
-        return $this->paragraphs;
+        $delivery = $this->delivery === null ? [] : [$this->delivery->sentence];
+        return array_merge($this->intro, $delivery, $this->notice === '' ? [] : [$this->notice]);
     }
 
     private static function date(DateTimeImmutable $day, string $lang): string
