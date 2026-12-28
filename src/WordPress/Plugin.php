@@ -1,0 +1,36 @@
+<?php
+
+namespace CbOrderCare\WordPress;
+
+use CbOrderCare\Domain\Settings;
+use CbOrderCare\WooCommerce\OrderReceivedEmail;
+use DateTimeImmutable;
+
+final class Plugin
+{
+    /** Other plugins ask for the shop's closed days with this filter: (string[] $days, DateTimeImmutable $from, DateTimeImmutable $to). */
+    public const CLOSED_DAYS_FILTER = 'cb_shop_calendar_closed_days';
+
+    public static function boot(): void
+    {
+        if (!function_exists('WC')) {
+            return;
+        }
+        $settings = SettingsStore::load();
+
+        add_filter(self::CLOSED_DAYS_FILTER, static function (mixed $days, mixed $from = null, mixed $to = null) use ($settings): array {
+            $days = is_array($days) ? $days : [];
+            if (!$from instanceof DateTimeImmutable || !$to instanceof DateTimeImmutable) {
+                return $days;
+            }
+            return array_values(array_unique(array_merge($days, $settings->calendar()->closedDays($from, $to))));
+        }, 10, 3);
+
+        if ($settings->mode !== Settings::MODE_OFF) {
+            (new OrderReceivedEmail($settings))->register();
+        }
+        if (is_admin()) {
+            (new SettingsPage($settings))->register();
+        }
+    }
+}
