@@ -5,7 +5,7 @@ namespace CbOrderCare\Domain;
 /** The message as email HTML: inline styles, and a table for the date block because Outlook ignores padding on a div. */
 final class MessageHtml
 {
-    public static function render(OrderMessage $message): string
+    public static function render(OrderMessage $message, string $linkUrl = '', string $linkLabel = ''): string
     {
         $html = '<div style="margin:0 0 32px;">';
         foreach ($message->intro as $paragraph) {
@@ -21,6 +21,9 @@ final class MessageHtml
         }
         if ($message->notice !== '') {
             $html .= '<p style="margin:0 0 20px;">' . self::escape($message->notice) . '</p>';
+        }
+        if ($linkUrl !== '') {
+            $html .= '<p style="margin:0 0 20px;"><a href="' . self::escape($linkUrl) . '" style="color:#1a5c2c;font-weight:bold;">' . self::escape($linkLabel) . '</a></p>';
         }
 
         return $html . '</div>';

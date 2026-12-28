@@ -4,6 +4,7 @@ namespace CbOrderCare\WooCommerce;
 
 use CbOrderCare\Domain\MessageHtml;
 use CbOrderCare\Domain\OrderMessage;
+use CbOrderCare\Domain\PageTexts;
 use CbOrderCare\Domain\Settings;
 use CbOrderCare\Domain\ShippingKind;
 use DateTimeImmutable;
@@ -37,6 +38,8 @@ final class OrderReceivedEmail
         }
         try {
             $message = $this->message($order);
+            $texts = PageTexts::in(self::lang());
+            $url = MyOrderLink::url($order, $texts->lang);
         } catch (Throwable $e) {
             // The customer must get the order email, with or without our texts.
             wc_get_logger()->error('Order email texts: ' . $e->getMessage(), ['source' => 'cb-order-care']);
@@ -46,8 +49,8 @@ final class OrderReceivedEmail
             return;
         }
         echo $plainText
-            ? wp_strip_all_tags(implode("\n\n", $message->paragraphs())) . "\n\n" // text/plain: no HTML entities
-            : MessageHtml::render($message); // escapes every text itself
+            ? wp_strip_all_tags(implode("\n\n", $message->paragraphs())) . "\n\n" . $texts->get('button') . ': ' . esc_url_raw($url) . "\n\n" // text/plain: no HTML entities
+            : MessageHtml::render($message, $url, $texts->get('button')); // escapes every text itself
     }
 
     private function message(WC_Order $order): ?OrderMessage
@@ -61,12 +64,18 @@ final class OrderReceivedEmail
 
         return OrderMessage::for(
             $ordered,
-            substr(determine_locale(), 0, 2), // cb-i18n and WooCommerce switch it to the order's language
+            self::lang(),
             $order->get_shipping_country() ?: $order->get_billing_country(),
             ShippingKind::isParcel($methods),
             $this->settings->times(),
             $this->settings->calendar()
         );
+    }
+
+    /** cb-i18n and WooCommerce switch the locale to the order's language. */
+    private static function lang(): string
+    {
+        return substr(determine_locale(), 0, 2);
     }
 
     private function isPos(WC_Order $order): bool

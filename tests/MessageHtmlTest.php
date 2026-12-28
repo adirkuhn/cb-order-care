@@ -33,4 +33,14 @@ final class MessageHtmlTest extends TestCase
         $html = $this->html(true, ['holidays' => [['key' => 'new-year', 'names' => ['pt' => '<b>x</b>'], 'notice_days' => 5, 'enabled' => true]]]);
         self::assertStringContainsString('&lt;b&gt;x&lt;/b&gt;', $html);
     }
+
+    public function test_link_to_the_order_page_comes_last(): void
+    {
+        $s = Settings::fromArray([]);
+        $message = OrderMessage::for(new DateTimeImmutable('2026-12-28'), 'pt', 'NL', true, $s->times(), $s->calendar());
+        $html = MessageHtml::render($message, 'https://shop.example/?o=1&t=a', 'Ver pedido');
+        self::assertStringContainsString('href="https://shop.example/?o=1&amp;t=a"', $html);
+        self::assertGreaterThan(strpos($html, 'Ano Novo'), strpos($html, 'Ver pedido'));
+        self::assertStringNotContainsString('<a ', MessageHtml::render($message));
+    }
 }

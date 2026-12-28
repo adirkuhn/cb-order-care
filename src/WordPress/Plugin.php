@@ -4,6 +4,7 @@ namespace CbOrderCare\WordPress;
 
 use CbOrderCare\Domain\Settings;
 use CbOrderCare\WooCommerce\EmailDates;
+use CbOrderCare\WooCommerce\MyOrderPage;
 use CbOrderCare\WooCommerce\OrderReceivedEmail;
 use DateTimeImmutable;
 
@@ -31,10 +32,13 @@ final class Plugin
         if ($settings->mode !== Settings::MODE_OFF) {
             $email->register();
             (new EmailDates($settings))->register();
+            (new MyOrderPage())->register();
         }
         if (is_admin()) {
             (new EmailPreview($settings, $email))->register();
-            (new SettingsPage($settings))->register();
+            $approvals = new EmailApprovals();
+            $approvals->register();
+            (new SettingsPage($settings, $approvals))->register();
         }
     }
 }

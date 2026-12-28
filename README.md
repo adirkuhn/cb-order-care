@@ -3,6 +3,8 @@
 - **Shop calendar**: holidays (name in pt/nl/en, days of notice, closed or not) and closed days.
 - **Order received email** (`customer_processing_order`): thank you, shipping time, expected delivery and a holiday notice, in the order's language. Modes: off, test (listed addresses only), live. Pickup and booked frozen deliveries only get the thank you; POS orders get nothing.
 
+- **My order page**: a private link in that email (signed, 30 days, no login) to follow the parcel, correct the email address (confirmed on the new address, then approved by the shop) and correct the billing and shipping address while the order is "processing". Customer and shop get an email about every change. The page has no scripts and is never cached or indexed.
+
 Settings: WooCommerce → Calendário e pedidos, with a preview of the whole email in pt, nl and en. The preview uses an example order that is never saved, and sends nothing.
 
 ## For other plugins
@@ -12,6 +14,12 @@ $closed = apply_filters('cb_shop_calendar_closed_days', [], $from, $to); // Date
 ```
 
 Without this plugin the filter returns the empty list.
+
+The "my order" page asks if frozen delivery serves an address; `null` means nobody knows, and the change is refused:
+
+```php
+$served = apply_filters('cb_frozen_delivery_serves', null, $country, $postcode); // ?bool
+```
 
 ## Tests
 

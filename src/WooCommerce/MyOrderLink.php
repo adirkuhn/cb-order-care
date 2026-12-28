@@ -1,0 +1,41 @@
+<?php
+
+namespace CbOrderCare\WooCommerce;
+
+use CbOrderCare\Domain\OrderLink;
+use WC_Order;
+
+/** Addresses of the "my order" page. A query string on the home address: page caches skip it. */
+final class MyOrderLink
+{
+    public const ENDPOINT = 'cboc-order';
+    private const LIFETIME = 30 * 86400;
+
+    public static function url(WC_Order $order, string $lang): string
+    {
+        $expires = time() + self::LIFETIME;
+        return self::address(['o' => $order->get_id(), 'x' => $expires, 'l' => $lang, 't' => self::link($order, $expires)->token()]);
+    }
+
+    /** Only confirms an email address: it does not open the order. */
+    public static function confirmUrl(WC_Order $order, string $code, string $lang): string
+    {
+        return self::address(['o' => $order->get_id(), 'l' => $lang, 'c' => $code]);
+    }
+
+    public static function accepts(WC_Order $order, int $expires, string $token): bool
+    {
+        return self::link($order, $expires)->accepts($token, time());
+    }
+
+    public static function address(array $args): string
+    {
+        // The home option, not home_url(): translation plugins add a language to that.
+        return add_query_arg(array_map('rawurlencode', array_map('strval', ['wc-api' => self::ENDPOINT] + $args)), trailingslashit((string) get_option('home')));
+    }
+
+    private static function link(WC_Order $order, int $expires): OrderLink
+    {
+        return new OrderLink(wp_salt('auth'), $order->get_id(), $order->get_order_key(), $order->get_billing_email(), $expires);
+    }
+}

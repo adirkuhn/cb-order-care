@@ -13,7 +13,7 @@ final class SettingsPage
     private const NONCE = 'cb_order_care_settings';
     private const NEW_ROWS = 3;
 
-    public function __construct(private readonly Settings $settings)
+    public function __construct(private readonly Settings $settings, private readonly EmailApprovals $approvals)
     {
     }
 
@@ -49,6 +49,7 @@ final class SettingsPage
         if (isset($_GET['saved'])) {
             echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('Configurações salvas.', 'cb-order-care') . '</p></div>';
         }
+        $this->approvals->render();
         echo '<form method="post">';
         wp_nonce_field(self::NONCE);
         $this->emailSection();
