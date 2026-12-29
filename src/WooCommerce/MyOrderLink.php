@@ -23,6 +23,12 @@ final class MyOrderLink
         return self::url($order, $lang) . '&edit=address#address';
     }
 
+    /** Goes on to WhatsApp, with the message ready to send. */
+    public static function whatsAppUrl(WC_Order $order, string $lang): string
+    {
+        return self::url($order, $lang) . '&go=whatsapp';
+    }
+
     /** Only confirms an email address: it does not open the order. */
     public static function confirmUrl(WC_Order $order, string $code, string $lang): string
     {

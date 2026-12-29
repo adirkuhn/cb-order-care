@@ -39,7 +39,7 @@ final class MyOrderView
     }
 
     /** @param array{error?: string, input?: array, fields?: string[]} $failed the form that was refused */
-    public static function order(WC_Order $order, PageTexts $texts, string $done = '', array $failed = [], bool $editAddress = false): string
+    public static function order(WC_Order $order, PageTexts $texts, string $done = '', array $failed = [], bool $editAddress = false, string $whatsAppUrl = ''): string
     {
         $tracking = OrderAddresses::tracking($order);
         $title = $texts->get('title', $order->get_order_number());
@@ -57,7 +57,12 @@ final class MyOrderView
         if ($tracking !== null && $tracking->url !== '') {
             $html .= '<p><a class="button" rel="noopener noreferrer" target="_blank" href="' . esc_url($tracking->url) . '">' . esc_html($texts->get('track', $tracking->carrier)) . '</a></p>';
         }
-        $html .= '</section>' . self::email($order, $texts, $failed);
+        $html .= '</section>';
+        if ($whatsAppUrl !== '') {
+            $html .= '<section><h2>' . esc_html($texts->get('whatsapp_title')) . '</h2><p>' . esc_html($texts->get('whatsapp_hint'))
+                . '</p><p><a class="button" rel="nofollow noreferrer" href="' . esc_url($whatsAppUrl) . '">' . esc_html($texts->get('whatsapp_button')) . '</a></p></section>';
+        }
+        $html .= self::email($order, $texts, $failed);
         $html .= '<div id="address">';
         $shipped = OrderAddresses::isShipped($order);
         if ($shipped) {

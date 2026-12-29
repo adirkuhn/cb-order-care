@@ -5,6 +5,7 @@ namespace CbOrderCare\WordPress;
 use CbOrderCare\Domain\Settings;
 use CbOrderCare\WooCommerce\EmailDates;
 use CbOrderCare\WooCommerce\OrderReceivedEmail;
+use CbOrderCare\WooCommerce\WhatsAppLinks;
 use WC_Order;
 use WC_Order_Item_Product;
 use WC_Order_Item_Shipping;
@@ -20,7 +21,7 @@ final class EmailPreview
     public const LOCALES = ['pt' => ['pt_BR', 'Português'], 'nl' => ['nl_NL', 'Nederlands'], 'en' => ['en_GB', 'English']];
     private const ACTION = 'cboc_preview';
 
-    public function __construct(private readonly Settings $settings, private readonly OrderReceivedEmail $registered)
+    public function __construct(private readonly Settings $settings, private readonly OrderReceivedEmail $registered, private readonly ?WhatsAppLinks $whatsApp = null)
     {
     }
 
@@ -53,7 +54,7 @@ final class EmailPreview
         // The texts must show whatever the mode is, and only once.
         $this->registered->unregister();
         $live = Settings::fromArray(['mode' => Settings::MODE_LIVE] + $this->settings->toArray());
-        $shown = new OrderReceivedEmail($live);
+        $shown = new OrderReceivedEmail($live, $this->whatsApp);
         $dates = new EmailDates($live);
 
         $email = WC()->mailer()->get_emails()['WC_Email_Customer_Processing_Order'];

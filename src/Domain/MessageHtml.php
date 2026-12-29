@@ -29,8 +29,13 @@ final class MessageHtml
         return $html . '</div>';
     }
 
-    /** The way to correct the address, for under the addresses at the end of the email. */
     public static function addressLink(string $question, string $url, string $label): string
+    {
+        return self::action($question, $url, $label);
+    }
+
+    /** A question with a button, for the end of the email. */
+    public static function action(string $question, string $url, string $label): string
     {
         return '<table cellpadding="0" cellspacing="0" border="0" width="100%" role="presentation" style="margin:8px 0 32px;"><tr><td align="center" style="padding:0;text-align:center;">'
             . '<p style="margin:0 0 12px;">' . self::escape($question) . '</p>'

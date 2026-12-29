@@ -16,7 +16,7 @@ final class OrderReceivedEmail
 {
     private const EMAIL_ID = 'customer_processing_order';
 
-    public function __construct(private readonly Settings $settings)
+    public function __construct(private readonly Settings $settings, private readonly ?WhatsAppLinks $whatsApp = null)
     {
     }
 
@@ -26,12 +26,14 @@ final class OrderReceivedEmail
         add_action('woocommerce_email_order_details', [$this, 'render'], 5, 4);
         // After WooCommerce's addresses (20).
         add_action('woocommerce_email_customer_details', [$this, 'renderAddressLink'], 30, 4);
+        add_action('woocommerce_email_customer_details', [$this, 'renderWhatsAppLink'], 31, 4);
     }
 
     public function unregister(): void
     {
         remove_action('woocommerce_email_order_details', [$this, 'render'], 5);
         remove_action('woocommerce_email_customer_details', [$this, 'renderAddressLink'], 30);
+        remove_action('woocommerce_email_customer_details', [$this, 'renderWhatsAppLink'], 31);
     }
 
     public function render(mixed $order, mixed $sentToAdmin = false, mixed $plainText = false, mixed $email = null): void
@@ -58,14 +60,29 @@ final class OrderReceivedEmail
 
     public function renderAddressLink(mixed $order, mixed $sentToAdmin = false, mixed $plainText = false, mixed $email = null): void
     {
-        if ($sentToAdmin || !$order instanceof WC_Order || !is_object($email) || ($email->id ?? '') !== self::EMAIL_ID || !$this->isFor($order)) {
-            return;
+        if ($this->isTheEmail($order, $sentToAdmin, $email)) {
+            $texts = PageTexts::in(self::lang());
+            self::action($texts, 'address', MyOrderLink::addressUrl($order, $texts->lang), (bool) $plainText);
         }
-        $texts = PageTexts::in(self::lang());
-        $url = MyOrderLink::addressUrl($order, $texts->lang);
-        echo $plainText
-            ? "\n" . $texts->get('address_question') . "\n" . $texts->get('address_button') . ': ' . esc_url_raw($url) . "\n\n"
-            : MessageHtml::addressLink($texts->get('address_question'), $url, $texts->get('address_button'));
+    }
+
+    public function renderWhatsAppLink(mixed $order, mixed $sentToAdmin = false, mixed $plainText = false, mixed $email = null): void
+    {
+        if ($this->isTheEmail($order, $sentToAdmin, $email) && $this->whatsApp?->isFor($order)) {
+            $texts = PageTexts::in(self::lang());
+            self::action($texts, 'whatsapp', MyOrderLink::whatsAppUrl($order, $texts->lang), (bool) $plainText);
+        }
+    }
+
+    private static function action(PageTexts $texts, string $name, string $url, bool $plainText): void
+    {
+        [$question, $label] = [$texts->get($name . '_question'), $texts->get($name . '_button')];
+        echo $plainText ? "\n$question\n$label: " . esc_url_raw($url) . "\n\n" : MessageHtml::action($question, $url, $label); // escapes every text itself
+    }
+
+    private function isTheEmail(mixed $order, mixed $sentToAdmin, mixed $email): bool
+    {
+        return !$sentToAdmin && $order instanceof WC_Order && is_object($email) && ($email->id ?? '') === self::EMAIL_ID && $this->isFor($order);
     }
 
     private function isFor(WC_Order $order): bool

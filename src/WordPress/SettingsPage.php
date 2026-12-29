@@ -35,6 +35,8 @@ final class SettingsPage
 
         $input = map_deep(wp_unslash((array) ($_POST['cboc'] ?? [])), 'sanitize_textarea_field');
         SettingsStore::save(Settings::fromArray($input));
+        $api = array_map(static fn($v) => is_string($v) ? $v : '', wp_unslash((array) ($_POST['cboc_api'] ?? [])));
+        ContactApiStore::save($api['address'] ?? '', $api['key'] ?? '', !empty($api['forget'])); // ContactApi checks both
 
         wp_safe_redirect(add_query_arg(['page' => self::SLUG, 'saved' => 1], admin_url('admin.php')));
         exit;
@@ -53,6 +55,7 @@ final class SettingsPage
         echo '<form method="post">';
         wp_nonce_field(self::NONCE);
         $this->emailSection();
+        $this->whatsAppSection();
         $this->calendarSection();
         submit_button(__('Salvar', 'cb-order-care'), 'primary', 'cboc_save');
         echo '</form></div>';
@@ -100,6 +103,28 @@ final class SettingsPage
 
         echo '</table>';
         $this->preview();
+    }
+
+    private function whatsAppSection(): void
+    {
+        $api = ContactApiStore::load();
+        echo '<h2>' . esc_html__('Rastreio pelo WhatsApp', 'cb-order-care') . '</h2><p>' . esc_html__('Com o endereço e a chave preenchidos, o e-mail do pedido e a página "Meu pedido" mostram um botão para receber o rastreio pelo WhatsApp. Sem eles, o botão não aparece.', 'cb-order-care') . '</p>';
+        printf(
+            '<table class="form-table" role="presentation"><tr><th scope="row"><label for="cboc-api">%s</label></th><td><input class="regular-text" type="url" id="cboc-api" name="cboc_api[address]" value="%s" placeholder="https://api.example.com"></td></tr>',
+            esc_html__('Endereço da API do CommerceOS', 'cb-order-care'),
+            esc_attr($api->address)
+        );
+        printf(
+            '<tr><th scope="row"><label for="cboc-key">%s</label></th><td><input class="regular-text" type="password" id="cboc-key" name="cboc_api[key]" value="" autocomplete="new-password"><p class="description">%s</p>',
+            esc_html__('Chave de API (tipo Server)', 'cb-order-care'),
+            $api->key === ''
+                ? esc_html__('Nenhuma chave salva. Crie uma no CommerceOS, em Configurações.', 'cb-order-care')
+                : esc_html__('Há uma chave salva. Deixe vazio para manter. Ao trocar o endereço, digite a chave de novo.', 'cb-order-care')
+        );
+        if ($api->key !== '') {
+            echo '<label><input type="checkbox" name="cboc_api[forget]" value="1"> ' . esc_html__('Apagar a chave salva', 'cb-order-care') . '</label>';
+        }
+        echo '</td></tr></table>';
     }
 
     private function preview(): void

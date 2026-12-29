@@ -5,6 +5,8 @@
 
 - **My order page**: a private link in that email (signed, 30 days, no login) to follow the parcel, correct the email address (confirmed on the new address, then approved by the shop) and correct the billing and shipping address while the order is "processing". Customer and shop get an email about every change. The page has no scripts and is never cached or indexed.
 
+- **Tracking on WhatsApp** (optional): with the address of CommerceOS and a *server* API key, the email and the page get a button. It asks CommerceOS for a one-time link when tapped and goes on to WhatsApp with the message ready. The link is never stored, logged or put in the email. Parcels only.
+
 Settings: WooCommerce → Calendário e pedidos, with a preview of the whole email in pt, nl and en. The preview uses an example order that is never saved, and sends nothing.
 
 ## For other plugins

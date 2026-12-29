@@ -5,6 +5,7 @@ namespace CbOrderCare\WooCommerce;
 use CbOrderCare\Domain\Address;
 use CbOrderCare\Domain\Attempts;
 use CbOrderCare\Domain\PageTexts;
+use CbOrderCare\Domain\WhatsAppLink;
 use Throwable;
 use WC_Order;
 
@@ -19,6 +20,10 @@ final class MyOrderPage
     private const EMAIL_OK = '_cboc_email_ok';
     private const EMAILS_PER_DAY = 3;
     private const ADDRESSES_PER_DAY = 5;
+
+    public function __construct(private readonly ?WhatsAppLinks $whatsApp = null)
+    {
+    }
 
     public function register(): void
     {
@@ -60,9 +65,12 @@ final class MyOrderPage
         if (!MyOrderLink::accepts($order, absint(self::param($_GET, 'x')), self::param($_GET, 't'))) {
             return $invalid;
         }
+        if (!$posted && self::param($_GET, 'go') === 'whatsapp') {
+            return $this->toWhatsApp($order, $texts);
+        }
         if (!$posted) {
             $done = self::param($_GET, 'done');
-            return [200, MyOrderView::order($order, $texts, in_array($done, ['email_ok', 'email_sent', 'address'], true) ? $texts->get('done_' . $done) : '', [], self::param($_GET, 'edit') === 'address')];
+            return [200, MyOrderView::order($order, $texts, in_array($done, ['email_ok', 'email_sent', 'address'], true) ? $texts->get('done_' . $done) : '', [], self::param($_GET, 'edit') === 'address', $this->whatsAppUrl($order, $texts))];
         }
 
         $result = match (self::param($_POST, 'do')) {
@@ -73,11 +81,42 @@ final class MyOrderPage
             default => '',
         };
         if (is_array($result)) {
-            return [422, MyOrderView::order($order, $texts, '', $result)];
+            return [422, MyOrderView::order($order, $texts, '', $result, false, $this->whatsAppUrl($order, $texts))];
         }
         // A reload must not send the form again.
         wp_safe_redirect(MyOrderLink::address(['o' => $order->get_id(), 'x' => self::param($_GET, 'x'), 'l' => $texts->lang, 't' => self::param($_GET, 't'), 'done' => $result]), 303);
         exit;
+    }
+
+    private function whatsAppUrl(WC_Order $order, PageTexts $texts): string
+    {
+        return $this->whatsApp?->isFor($order) ? MyOrderLink::whatsAppUrl($order, $texts->lang) : '';
+    }
+
+    /** @return array{int, string} */
+    private function toWhatsApp(WC_Order $order, PageTexts $texts): array
+    {
+        $title = $texts->get('whatsapp_title');
+        $unavailable = $texts->get('whatsapp_unavailable', OrderMails::shopAddress());
+        if (!$this->whatsApp?->isFor($order)) {
+            return [200, MyOrderView::message($texts, $title, $unavailable)];
+        }
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+            return [200, '']; // a mail scanner looking at the link must not use one up
+        }
+        $link = $this->whatsApp->request($order);
+        if ($link->url !== '') {
+            nocache_headers();
+            header('Referrer-Policy: no-referrer');
+            header('X-Robots-Tag: noindex, nofollow');
+            wp_redirect($link->url, 303); // WhatsAppLink only accepts https://wa.me
+            exit;
+        }
+        return match ($link->problem) {
+            WhatsAppLink::NOT_YET => [503, MyOrderView::message($texts, $title, $texts->get('whatsapp_not_yet'))],
+            WhatsAppLink::TOO_MANY => [429, MyOrderView::message($texts, $title, $texts->get('whatsapp_too_many'))],
+            default => [503, MyOrderView::message($texts, $title, $unavailable)],
+        };
     }
 
     private function confirm(WC_Order $order, string $code, bool $posted, PageTexts $texts): ?array

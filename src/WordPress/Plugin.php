@@ -6,6 +6,7 @@ use CbOrderCare\Domain\Settings;
 use CbOrderCare\WooCommerce\EmailDates;
 use CbOrderCare\WooCommerce\MyOrderPage;
 use CbOrderCare\WooCommerce\OrderReceivedEmail;
+use CbOrderCare\WooCommerce\WhatsAppLinks;
 use DateTimeImmutable;
 
 final class Plugin
@@ -28,14 +29,15 @@ final class Plugin
             return array_values(array_unique(array_merge($days, $settings->calendar()->closedDays($from, $to))));
         }, 10, 3);
 
-        $email = new OrderReceivedEmail($settings);
+        $whatsApp = new WhatsAppLinks(ContactApiStore::load());
+        $email = new OrderReceivedEmail($settings, $whatsApp);
         if ($settings->mode !== Settings::MODE_OFF) {
             $email->register();
             (new EmailDates($settings))->register();
-            (new MyOrderPage())->register();
+            (new MyOrderPage($whatsApp))->register();
         }
         if (is_admin()) {
-            (new EmailPreview($settings, $email))->register();
+            (new EmailPreview($settings, $email, $whatsApp))->register();
             $approvals = new EmailApprovals();
             $approvals->register();
             (new SettingsPage($settings, $approvals))->register();
