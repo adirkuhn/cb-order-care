@@ -18,7 +18,7 @@ final class MyOrderView
         . 'section{background:#fff;border:1px solid #dde3de;border-radius:8px;padding:20px;margin:0 0 16px}p{margin:0 0 12px}'
         . 'label{display:block;margin:0 0 12px}label.check{display:flex;gap:8px;align-items:center}input:not([type=checkbox]),select{box-sizing:border-box;width:100%;padding:10px;font:inherit;border:1px solid #8a938c;border-radius:6px;margin-top:4px;background:#fff}'
         . '[aria-invalid=true]{border:2px solid #b3261e!important}button,summary,a.button{font:inherit;font-weight:600;cursor:pointer}'
-        . 'button,a.button{display:inline-block;padding:10px 18px;border:0;border-radius:6px;background:#1a6b33;color:#fff;text-decoration:none}p.buttons{display:flex;flex-wrap:wrap;gap:12px}button.plain{background:#e6efe8;color:#1a5c2c}'
+        . 'button,a.button{display:inline-block;padding:10px 18px;border:0;border-radius:6px;background:#1a6b33;color:#fff;text-decoration:none}strong.copy{-webkit-user-select:all;user-select:all;overflow-wrap:anywhere}p.buttons{display:flex;flex-wrap:wrap;gap:12px}button.plain{background:#e6efe8;color:#1a5c2c}'
         . 'summary{color:#1a5c2c;padding:8px 0}:focus-visible{outline:3px solid #f0a500;outline-offset:2px}.done,.error{padding:12px 16px;border-radius:6px;margin:0 0 16px}.done{background:#e3f3e7}.error{background:#fbe9e7}';
 
     private const AUTOCOMPLETE = [
@@ -96,8 +96,9 @@ final class MyOrderView
         $current = OrderAddresses::of($order, $type);
         $html = '<section><h2>' . esc_html($texts->get($type . '_title')) . '</h2><p>' . esc_html($texts->get('address_now', $current->masked())) . '</p>';
         if (!OrderAddresses::isOpen($order)) {
-            // The address stays readable: not everyone has an email program behind the button.
-            return $html . '<p>' . esc_html($texts->get('address_closed', OrderMails::shopAddress())) . '</p>' . self::contact($order, $texts, $shopWhatsApp) . '</section>';
+            // The address stays readable, and one tap selects it whole: not everyone has an email program behind the button.
+            $address = esc_html(OrderMails::shopAddress());
+            return $html . '<p>' . str_replace($address, '<strong class="copy">' . $address . '</strong>', esc_html($texts->get('address_closed', OrderMails::shopAddress()))) . '</p>' . self::contact($order, $texts, $shopWhatsApp) . '</section>';
         }
 
         $mine = ($failed['input']['do'] ?? '') === $type;
