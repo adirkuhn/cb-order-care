@@ -81,6 +81,13 @@ final class SettingsPage
             esc_attr(implode(', ', $s->testEmails))
         );
 
+        printf(
+            '<tr><th scope="row"><label for="cboc-whatsapp">%s</label></th><td><input class="regular-text" type="tel" id="cboc-whatsapp" name="cboc[whatsapp]" value="%s" placeholder="+31 6 12345678"><p class="description">%s</p></td></tr>',
+            esc_html__('WhatsApp da loja', 'cb-order-care'),
+            esc_attr($s->whatsApp === '' ? '' : '+' . $s->whatsApp),
+            esc_html__('Com o código do país. Aparece na página "Meu pedido" quando o endereço não pode mais ser trocado. Vazio: só o e-mail aparece.', 'cb-order-care')
+        );
+
         $ranges = [
             'ship' => __('Envio', 'cb-order-care'),
             'NL' => __('Entrega na Holanda', 'cb-order-care'),

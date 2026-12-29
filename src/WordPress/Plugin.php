@@ -34,7 +34,7 @@ final class Plugin
         if ($settings->mode !== Settings::MODE_OFF) {
             $email->register();
             (new EmailDates($settings))->register();
-            (new MyOrderPage($whatsApp))->register();
+            (new MyOrderPage($whatsApp, $settings->whatsApp))->register();
         }
         if (is_admin()) {
             (new EmailPreview($settings, $email, $whatsApp))->register();

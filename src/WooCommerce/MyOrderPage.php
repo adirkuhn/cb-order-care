@@ -21,7 +21,7 @@ final class MyOrderPage
     private const EMAILS_PER_DAY = 3;
     private const ADDRESSES_PER_DAY = 5;
 
-    public function __construct(private readonly ?WhatsAppLinks $whatsApp = null)
+    public function __construct(private readonly ?WhatsAppLinks $whatsApp = null, private readonly string $shopWhatsApp = '')
     {
     }
 
@@ -70,7 +70,7 @@ final class MyOrderPage
         }
         if (!$posted) {
             $done = self::param($_GET, 'done');
-            return [200, MyOrderView::order($order, $texts, in_array($done, ['email_ok', 'email_sent', 'address'], true) ? $texts->get('done_' . $done) : '', [], self::param($_GET, 'edit') === 'address', $this->whatsAppUrl($order, $texts))];
+            return [200, MyOrderView::order($order, $texts, in_array($done, ['email_ok', 'email_sent', 'address'], true) ? $texts->get('done_' . $done) : '', [], self::param($_GET, 'edit') === 'address', $this->whatsAppUrl($order, $texts), $this->shopWhatsApp)];
         }
 
         $result = match (self::param($_POST, 'do')) {
@@ -81,7 +81,7 @@ final class MyOrderPage
             default => '',
         };
         if (is_array($result)) {
-            return [422, MyOrderView::order($order, $texts, '', $result, false, $this->whatsAppUrl($order, $texts))];
+            return [422, MyOrderView::order($order, $texts, '', $result, false, $this->whatsAppUrl($order, $texts), $this->shopWhatsApp)];
         }
         // A reload must not send the form again.
         wp_safe_redirect(MyOrderLink::address(['o' => $order->get_id(), 'x' => self::param($_GET, 'x'), 'l' => $texts->lang, 't' => self::param($_GET, 't'), 'done' => $result]), 303);

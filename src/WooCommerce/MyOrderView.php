@@ -39,7 +39,7 @@ final class MyOrderView
     }
 
     /** @param array{error?: string, input?: array, fields?: string[]} $failed the form that was refused */
-    public static function order(WC_Order $order, PageTexts $texts, string $done = '', array $failed = [], bool $editAddress = false, string $whatsAppUrl = ''): string
+    public static function order(WC_Order $order, PageTexts $texts, string $done = '', array $failed = [], bool $editAddress = false, string $whatsAppUrl = '', string $shopWhatsApp = ''): string
     {
         $tracking = OrderAddresses::tracking($order);
         $title = $texts->get('title', $order->get_order_number());
@@ -66,9 +66,9 @@ final class MyOrderView
         $html .= '<div id="address">';
         $shipped = OrderAddresses::isShipped($order);
         if ($shipped) {
-            $html .= self::address($order, 'shipping', $texts, $failed, $editAddress);
+            $html .= self::address($order, 'shipping', $texts, $failed, $editAddress, $shopWhatsApp);
         }
-        return self::page($texts, $title, $html . self::address($order, 'billing', $texts, $failed, $editAddress && !$shipped) . '</div>');
+        return self::page($texts, $title, $html . self::address($order, 'billing', $texts, $failed, $editAddress && !$shipped, $shopWhatsApp) . '</div>');
     }
 
     private static function email(WC_Order $order, PageTexts $texts, array $failed): string
@@ -91,12 +91,17 @@ final class MyOrderView
             . '<button name="do" value="email">' . esc_html($texts->get('email_change')) . '</button></form></details></section>';
     }
 
-    private static function address(WC_Order $order, string $type, PageTexts $texts, array $failed, bool $open): string
+    private static function address(WC_Order $order, string $type, PageTexts $texts, array $failed, bool $open, string $shopWhatsApp): string
     {
         $current = OrderAddresses::of($order, $type);
         $html = '<section><h2>' . esc_html($texts->get($type . '_title')) . '</h2><p>' . esc_html($texts->get('address_now', $current->masked())) . '</p>';
         if (!OrderAddresses::isOpen($order)) {
-            return $html . '<p>' . esc_html($texts->get('address_closed', OrderMails::shopAddress())) . '</p></section>';
+            $html .= '<p>' . esc_html($texts->get('address_closed', OrderMails::shopAddress())) . '</p>';
+            if ($shopWhatsApp !== '') {
+                $url = 'https://wa.me/' . $shopWhatsApp . '?text=' . rawurlencode($texts->get('contact_message', $order->get_order_number()));
+                $html .= '<p><a class="button" rel="noopener noreferrer" target="_blank" href="' . esc_url($url) . '">' . esc_html($texts->get('contact_whatsapp')) . '</a></p>';
+            }
+            return $html . '</section>';
         }
 
         $mine = ($failed['input']['do'] ?? '') === $type;

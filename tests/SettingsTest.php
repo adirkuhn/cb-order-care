@@ -32,6 +32,19 @@ final class SettingsTest extends TestCase
         self::assertNotContains('christmas', array_map(static fn($h) => $h->key, $s->calendar()->holidays));
     }
 
+    /** @dataProvider whatsAppNumbers */
+    public function test_shop_whatsapp_number(mixed $typed, string $kept): void
+    {
+        $s = Settings::fromArray(['whatsapp' => $typed]);
+        self::assertSame($kept, $s->whatsApp);
+        self::assertSame($kept, Settings::fromArray($s->toArray())->whatsApp);
+    }
+
+    public static function whatsAppNumbers(): array
+    {
+        return [['+31 6 1234 5678', '31612345678'], ['0031-6-12345678', '31612345678'], ['31612345678', '31612345678'], ['06 12345678', ''], ['call us', ''], ['', ''], [null, ''], ['+31 6 12', '']];
+    }
+
     public function test_own_holidays_take_a_yearly_or_a_single_date(): void
     {
         $s = Settings::fromArray(['holidays' => [

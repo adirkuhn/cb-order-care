@@ -39,6 +39,8 @@ final class Settings
         public readonly array $ranges,
         public readonly array $closedDays,
         public readonly array $holidays,
+        /** The number customers write to: digits with the country code, or empty. */
+        public readonly string $whatsApp,
     ) {
     }
 
@@ -52,6 +54,7 @@ final class Settings
             self::ranges($value['ranges'] ?? []),
             self::closedList($value['closed_days'] ?? []),
             self::holidayRows($value['holidays'] ?? null),
+            self::phone($value['whatsapp'] ?? ''),
         );
     }
 
@@ -63,6 +66,7 @@ final class Settings
             'ranges' => $this->ranges,
             'closed_days' => $this->closedDays,
             'holidays' => $this->holidays,
+            'whatsapp' => $this->whatsApp,
         ];
     }
 
@@ -102,6 +106,12 @@ final class Settings
             $text = (isset($m[3]) ? $m[3] . '-' : '') . sprintf('%02d-%02d', $m[2], $m[1]);
         }
         return preg_match('/^(?:\d{4}-)?\d{2}-\d{2}$/', $text) && Holiday::isRule($text) ? $text : null;
+    }
+
+    private static function phone(mixed $value): string
+    {
+        $digits = preg_replace('/^00/', '', (string) preg_replace('/\D/', '', is_scalar($value) ? (string) $value : ''));
+        return preg_match('/^[1-9]\d{8,14}$/', $digits) ? $digits : '';
     }
 
     /** @return string[] */
