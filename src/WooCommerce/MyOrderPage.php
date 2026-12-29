@@ -20,6 +20,7 @@ final class MyOrderPage
     private const EMAIL_OK = '_cboc_email_ok';
     private const EMAILS_PER_DAY = 3;
     private const ADDRESSES_PER_DAY = 5;
+    private const LANGUAGES_PER_DAY = 10;
 
     public function __construct(private readonly ?WhatsAppLinks $whatsApp = null, private readonly string $shopWhatsApp = '')
     {
@@ -65,12 +66,14 @@ final class MyOrderPage
         if (!MyOrderLink::accepts($order, absint(self::param($_GET, 'x')), self::param($_GET, 't'))) {
             return $invalid;
         }
+        // What the customer chose counts for the links in older emails too.
+        $texts = PageTexts::in(OrderLanguage::of($order) ?: $texts->lang);
         if (!$posted && self::param($_GET, 'go') === 'whatsapp') {
             return $this->toWhatsApp($order, $texts);
         }
         if (!$posted) {
             $done = self::param($_GET, 'done');
-            return [200, MyOrderView::order($order, $texts, in_array($done, ['email_ok', 'email_sent', 'address'], true) ? $texts->get('done_' . $done) : '', [], self::param($_GET, 'edit') === 'address', $this->whatsAppUrl($order, $texts), $this->shopWhatsApp)];
+            return [200, MyOrderView::order($order, $texts, in_array($done, ['email_ok', 'email_sent', 'address', 'lang'], true) ? $texts->get('done_' . $done) : '', [], self::param($_GET, 'edit') === 'address', $this->whatsAppUrl($order, $texts), $this->shopWhatsApp)];
         }
 
         $result = match (self::param($_POST, 'do')) {
@@ -78,13 +81,15 @@ final class MyOrderPage
             'email' => $this->changeEmail($order, $texts),
             'shipping' => $this->changeAddress($order, 'shipping', $texts),
             'billing' => $this->changeAddress($order, 'billing', $texts),
+            'lang' => $this->changeLanguage($order, $texts),
             default => '',
         };
         if (is_array($result)) {
             return [422, MyOrderView::order($order, $texts, '', $result, false, $this->whatsAppUrl($order, $texts), $this->shopWhatsApp)];
         }
+        $lang = OrderLanguage::of($order) ?: $texts->lang;
         // A reload must not send the form again.
-        wp_safe_redirect(MyOrderLink::address(['o' => $order->get_id(), 'x' => self::param($_GET, 'x'), 'l' => $texts->lang, 't' => self::param($_GET, 't'), 'done' => $result]), 303);
+        wp_safe_redirect(MyOrderLink::address(['o' => $order->get_id(), 'x' => self::param($_GET, 'x'), 'l' => $lang, 't' => self::param($_GET, 't'), 'done' => $result]), 303);
         exit;
     }
 
@@ -191,6 +196,23 @@ final class MyOrderPage
         }
         OrderAddresses::change($order, $types, $new, $texts->lang);
         return 'address';
+    }
+
+    /** @return string|array{error: string, input: array, fields: string[]} */
+    private function changeLanguage(WC_Order $order, PageTexts $texts): string|array
+    {
+        $lang = self::param($_POST, 'lang');
+        if (!PageTexts::speaks($lang)) {
+            return '';
+        }
+        if ($lang === OrderLanguage::of($order)) {
+            return 'lang';
+        }
+        if (!$this->attempt($order, 'lang', self::LANGUAGES_PER_DAY)) {
+            return ['error' => $texts->get('error_limit', OrderMails::shopAddress()), 'fields' => [], 'input' => ['do' => 'lang']];
+        }
+        OrderLanguage::choose($order, $lang);
+        return 'lang';
     }
 
     private function attempt(WC_Order $order, string $kind, int $perDay): bool

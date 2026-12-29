@@ -27,4 +27,27 @@ final class PageTextsTest extends TestCase
     {
         self::assertSame('Pedido nº 12', PageTexts::in('pt')->get('title', '12'));
     }
+
+    public function test_whatsapp_hint_says_what_to_send_and_to_which_number(): void
+    {
+        foreach (['pt', 'nl', 'en'] as $lang) {
+            $hint = PageTexts::in($lang)->get('whatsapp_hint', ' (+31600000000)');
+            self::assertStringContainsString('CONFIRM-', $hint, $lang);
+            self::assertStringContainsString(' (+31600000000)', $hint, $lang);
+            self::assertStringContainsString('STOP', $hint, $lang);
+            self::assertStringNotContainsString('  ', PageTexts::in($lang)->get('whatsapp_hint'), $lang);
+        }
+    }
+
+    public function test_languages_a_customer_can_choose(): void
+    {
+        self::assertSame(['pt' => 'Português', 'nl' => 'Nederlands', 'en' => 'English'], PageTexts::LANGUAGES);
+        foreach (array_keys(PageTexts::LANGUAGES) as $lang) {
+            self::assertTrue(PageTexts::speaks($lang));
+            self::assertSame($lang, PageTexts::in($lang)->lang);
+        }
+        foreach (['', 'xx', 'PT', 'pt_BR', '../nl'] as $other) {
+            self::assertFalse(PageTexts::speaks($other), $other);
+        }
+    }
 }

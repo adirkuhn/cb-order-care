@@ -23,6 +23,12 @@ final class MyOrderLink
         return self::url($order, $lang) . '&edit=address#address';
     }
 
+    /** The same page, at the part that explains WhatsApp and has its button. */
+    public static function whatsAppInfoUrl(WC_Order $order, string $lang): string
+    {
+        return self::url($order, $lang) . '#whatsapp';
+    }
+
     /** Goes on to WhatsApp, with the message ready to send. */
     public static function whatsAppUrl(WC_Order $order, string $lang): string
     {

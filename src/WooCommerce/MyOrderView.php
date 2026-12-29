@@ -45,6 +45,7 @@ final class MyOrderView
         $title = $texts->get('title', $order->get_order_number());
         $html = '<h1>' . esc_html($title) . '</h1>';
         $html .= $done === '' ? '' : '<p class="done" role="status">' . esc_html($done) . '</p>';
+        $html .= self::language($texts);
         $html .= isset($failed['error']) ? '<p class="error" role="alert">' . esc_html($failed['error']) . '</p>' : '';
 
         $stage = match (true) {
@@ -59,7 +60,7 @@ final class MyOrderView
         }
         $html .= '</section>';
         if ($whatsAppUrl !== '') {
-            $html .= '<section><h2>' . esc_html($texts->get('whatsapp_title')) . '</h2><p>' . esc_html($texts->get('whatsapp_hint'))
+            $html .= '<section id="whatsapp"><h2>' . esc_html($texts->get('whatsapp_title')) . '</h2><p>' . esc_html($texts->get('whatsapp_hint', $shopWhatsApp === '' ? '' : ' (+' . $shopWhatsApp . ')'))
                 . '</p><p><a class="button" rel="nofollow noreferrer" href="' . esc_url($whatsAppUrl) . '">' . esc_html($texts->get('whatsapp_button')) . '</a></p></section>';
         }
         $html .= self::email($order, $texts, $failed);
@@ -69,6 +70,16 @@ final class MyOrderView
             $html .= self::address($order, 'shipping', $texts, $failed, $editAddress, $shopWhatsApp);
         }
         return self::page($texts, $title, $html . self::address($order, 'billing', $texts, $failed, $editAddress && !$shipped, $shopWhatsApp) . '</div>');
+    }
+
+    /** Each language in its own words, so it can be found by someone who cannot read the page. */
+    private static function language(PageTexts $texts): string
+    {
+        $html = '<section><h2>' . esc_html($texts->get('lang_title')) . '</h2><p>' . esc_html($texts->get('lang_hint')) . '</p><form method="post"><input type="hidden" name="do" value="lang"><p class="buttons">';
+        foreach (PageTexts::LANGUAGES as $code => $name) {
+            $html .= '<button name="lang" value="' . esc_attr($code) . '" lang="' . esc_attr($code) . '"' . ($code === $texts->lang ? ' aria-pressed="true"' : ' class="plain" aria-pressed="false"') . '>' . esc_html($name) . '</button>';
+        }
+        return $html . '</p></form></section>';
     }
 
     private static function email(WC_Order $order, PageTexts $texts, array $failed): string

@@ -5,6 +5,9 @@ namespace CbOrderCare\Domain;
 /** Every text of the "my order" page and its emails, in the customer's language. */
 final class PageTexts
 {
+    /** The languages we have texts in, each named in its own language. */
+    public const LANGUAGES = ['pt' => 'Português', 'nl' => 'Nederlands', 'en' => 'English'];
+
     private const TEXTS = [
         'pt' => [
             'button' => 'Ver ou corrigir meu pedido',
@@ -13,7 +16,7 @@ final class PageTexts
             'whatsapp_title' => 'Rastreio pelo WhatsApp',
             'whatsapp_question' => 'Quer receber o rastreio pelo WhatsApp?',
             'whatsapp_button' => 'Receber pelo WhatsApp',
-            'whatsapp_hint' => 'O WhatsApp abre com uma mensagem pronta. É só enviar, sem mudar o texto. Para parar, responda STOP.',
+            'whatsapp_hint' => 'Toque no botão: o WhatsApp abre com uma mensagem pronta para a loja%s, que começa com CONFIRM-. Envie sem mudar o texto. Depois disso, as atualizações do envio chegam pelo WhatsApp. Para parar, responda STOP.',
             'whatsapp_not_yet' => 'Seu pedido ainda está sendo registrado. Tente de novo em alguns minutos.',
             'whatsapp_too_many' => 'Você já abriu este link várias vezes. Tente de novo daqui a uma hora.',
             'whatsapp_unavailable' => 'O WhatsApp não está disponível agora. Continuamos enviando o rastreio por e-mail. Dúvidas: %s',
@@ -51,6 +54,9 @@ final class PageTexts
             'save' => 'Salvar endereço',
             'done_email_ok' => 'Obrigado! Seu e-mail está confirmado.',
             'done_email_sent' => 'Enviamos um link para o novo e-mail. Abra-o em até 2 dias para confirmar.',
+            'lang_title' => 'Idioma das mensagens',
+            'lang_hint' => 'Esta página e as próximas mensagens sobre o pedido usam o idioma que você escolher.',
+            'done_lang' => 'Pronto! Vamos usar este idioma nas mensagens do seu pedido.',
             'done_address' => 'Endereço salvo. Enviamos a confirmação por e-mail.',
             'error_fields' => 'Confira os campos marcados.',
             'error_same' => 'Este é o endereço que já está no pedido.',
@@ -87,7 +93,7 @@ final class PageTexts
             'whatsapp_title' => 'Track & trace via WhatsApp',
             'whatsapp_question' => 'Wil je de track & trace via WhatsApp ontvangen?',
             'whatsapp_button' => 'Ontvangen via WhatsApp',
-            'whatsapp_hint' => 'WhatsApp opent met een bericht dat klaarstaat. Verstuur het zonder de tekst te wijzigen. Stoppen? Antwoord STOP.',
+            'whatsapp_hint' => 'Tik op de knop: WhatsApp opent met een bericht aan de winkel%s dat klaarstaat en begint met CONFIRM-. Verstuur het zonder de tekst te wijzigen. Daarna krijg je de updates over je pakket via WhatsApp. Stoppen? Antwoord STOP.',
             'whatsapp_not_yet' => 'Je bestelling wordt nog verwerkt. Probeer het over een paar minuten opnieuw.',
             'whatsapp_too_many' => 'Je hebt deze link al een paar keer geopend. Probeer het over een uur opnieuw.',
             'whatsapp_unavailable' => 'WhatsApp is nu niet beschikbaar. We sturen de track & trace nog steeds per e-mail. Vragen: %s',
@@ -125,6 +131,9 @@ final class PageTexts
             'save' => 'Adres opslaan',
             'done_email_ok' => 'Bedankt! Je e-mailadres is bevestigd.',
             'done_email_sent' => 'We hebben een link naar het nieuwe e-mailadres gestuurd. Open die binnen 2 dagen om te bevestigen.',
+            'lang_title' => 'Taal van de berichten',
+            'lang_hint' => 'Deze pagina en de volgende berichten over je bestelling zijn in de taal die je kiest.',
+            'done_lang' => 'Gelukt! We gebruiken deze taal voor de berichten over je bestelling.',
             'done_address' => 'Adres opgeslagen. We hebben je een bevestiging gemaild.',
             'error_fields' => 'Controleer de gemarkeerde velden.',
             'error_same' => 'Dit adres staat al bij de bestelling.',
@@ -161,7 +170,7 @@ final class PageTexts
             'whatsapp_title' => 'Tracking on WhatsApp',
             'whatsapp_question' => 'Want your tracking updates on WhatsApp?',
             'whatsapp_button' => 'Get them on WhatsApp',
-            'whatsapp_hint' => 'WhatsApp opens with a message ready. Just send it, without changing the text. To stop, reply STOP.',
+            'whatsapp_hint' => 'Tap the button: WhatsApp opens with a message to the shop%s ready, starting with CONFIRM-. Send it without changing the text. After that, your parcel updates arrive on WhatsApp. To stop, reply STOP.',
             'whatsapp_not_yet' => 'Your order is still being registered. Please try again in a few minutes.',
             'whatsapp_too_many' => 'You have opened this link several times. Please try again in an hour.',
             'whatsapp_unavailable' => 'WhatsApp is not available right now. We still send your tracking by email. Questions: %s',
@@ -199,6 +208,9 @@ final class PageTexts
             'save' => 'Save address',
             'done_email_ok' => 'Thank you! Your email address is confirmed.',
             'done_email_sent' => 'We sent a link to the new address. Open it within 2 days to confirm.',
+            'lang_title' => 'Language of your messages',
+            'lang_hint' => 'This page and the next messages about your order use the language you choose.',
+            'done_lang' => 'Done! We will use this language for the messages about your order.',
             'done_address' => 'Address saved. We sent you a confirmation by email.',
             'error_fields' => 'Please check the marked fields.',
             'error_same' => 'This address is already on the order.',
@@ -236,7 +248,12 @@ final class PageTexts
 
     public static function in(string $lang): self
     {
-        return new self(isset(self::TEXTS[$lang]) ? $lang : 'pt');
+        return new self(self::speaks($lang) ? $lang : 'pt');
+    }
+
+    public static function speaks(string $lang): bool
+    {
+        return isset(self::LANGUAGES[$lang]);
     }
 
     /** Plain text: escape it for HTML. */

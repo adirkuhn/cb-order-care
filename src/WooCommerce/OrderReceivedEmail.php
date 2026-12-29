@@ -70,7 +70,7 @@ final class OrderReceivedEmail
     {
         if ($this->isTheEmail($order, $sentToAdmin, $email) && $this->whatsApp?->isFor($order)) {
             $texts = PageTexts::in(self::lang());
-            self::action($texts, 'whatsapp', MyOrderLink::whatsAppUrl($order, $texts->lang), (bool) $plainText);
+            self::action($texts, 'whatsapp', MyOrderLink::whatsAppInfoUrl($order, $texts->lang), (bool) $plainText);
         }
     }
 

@@ -3,9 +3,9 @@
 - **Shop calendar**: holidays (name in pt/nl/en, days of notice, closed or not) and closed days.
 - **Order received email** (`customer_processing_order`): thank you, shipping time, expected delivery and a holiday notice, in the order's language. Modes: off, test (listed addresses only), live. Pickup and booked frozen deliveries only get the thank you; POS orders get nothing.
 
-- **My order page**: a private link in that email (signed, 30 days, no login) to follow the parcel, correct the email address (confirmed on the new address, then approved by the shop) and correct the billing and shipping address while the order is "processing". Customer and shop get an email about every change. The page has no scripts and is never cached or indexed.
+- **My order page**: a private link in that email (signed, 30 days, no login) to follow the parcel, choose the language of the messages (saved on the order as `_cb_lang`, the key cb-i18n uses), correct the email address (confirmed on the new address, then approved by the shop) and correct the billing and shipping address while the order is "processing". Customer and shop get an email about every change. The page has no scripts and is never cached or indexed.
 
-- **Tracking on WhatsApp** (optional): with the address of CommerceOS and a *server* API key, the email and the page get a button. It asks CommerceOS for a one-time link when tapped and goes on to WhatsApp with the message ready. The link is never stored, logged or put in the email. Parcels only.
+- **Tracking on WhatsApp** (optional): with the address of CommerceOS and a *server* API key, the page gets a button, with an explanation, and the email a link to it. The button asks CommerceOS for a one-time link when tapped and goes on to WhatsApp with the message ready. The link is never stored, logged or put in the email. Parcels only.
 
 Settings: WooCommerce → Calendário e pedidos, with a preview of the whole email in pt, nl and en. The preview uses an example order that is never saved, and sends nothing.
 
