@@ -9,6 +9,8 @@ namespace CbOrderCare\Domain;
  */
 final class OrderLink
 {
+    public const LIFETIME = 2 * 86400;
+
     public function __construct(
         private readonly string $secret,
         private readonly int $orderId,
@@ -26,6 +28,13 @@ final class OrderLink
 
     public function accepts(string $token, int $now): bool
     {
-        return $this->secret !== '' && $this->orderKey !== '' && hash_equals($this->token(), $token) && $now <= $this->expires;
+        // The upper bound closes links from when they lasted 30 days.
+        return $this->isGenuine($token) && $now <= $this->expires && $this->expires <= $now + self::LIFETIME;
+    }
+
+    /** Made by us for this order and its present email, expired or not. */
+    public function isGenuine(string $token): bool
+    {
+        return $this->secret !== '' && $this->orderKey !== '' && hash_equals($this->token(), $token);
     }
 }

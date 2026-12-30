@@ -9,11 +9,10 @@ use WC_Order;
 final class MyOrderLink
 {
     public const ENDPOINT = 'cboc-order';
-    private const LIFETIME = 30 * 86400;
 
     public static function url(WC_Order $order, string $lang): string
     {
-        $expires = time() + self::LIFETIME;
+        $expires = time() + OrderLink::LIFETIME;
         return self::address(['o' => $order->get_id(), 'x' => $expires, 'l' => $lang, 't' => self::link($order, $expires)->token()]);
     }
 
@@ -44,6 +43,12 @@ final class MyOrderLink
     public static function accepts(WC_Order $order, int $expires, string $token): bool
     {
         return self::link($order, $expires)->accepts($token, time());
+    }
+
+    /** True for a link we sent to the order's present email, also after it expired. */
+    public static function isGenuine(WC_Order $order, int $expires, string $token): bool
+    {
+        return self::link($order, $expires)->isGenuine($token);
     }
 
     public static function address(array $args): string

@@ -22,6 +22,25 @@ final class OrderLinkTest extends TestCase
         self::assertFalse($this->link()->accepts($token, self::NOW + 101));
     }
 
+    public function test_lasts_two_days(): void
+    {
+        self::assertSame(2 * 86400, OrderLink::LIFETIME);
+        $link = $this->link(['expires' => self::NOW + OrderLink::LIFETIME]);
+        self::assertTrue($link->accepts($link->token(), self::NOW));
+        $older = $this->link(['expires' => self::NOW + 20 * 86400]);
+        self::assertFalse($older->accepts($older->token(), self::NOW), 'links sent when they lasted 30 days');
+        self::assertTrue($older->isGenuine($older->token()));
+    }
+
+    public function test_an_expired_link_is_still_known_as_ours(): void
+    {
+        $link = $this->link(['expires' => self::NOW - 1]);
+        self::assertFalse($link->accepts($link->token(), self::NOW));
+        self::assertTrue($link->isGenuine($link->token()));
+        self::assertFalse($link->isGenuine('x'));
+        self::assertFalse($this->link(['expires' => self::NOW - 1, 'email' => 'new@example.com'])->isGenuine($link->token()), 'a link sent to an old address cannot ask for a new one');
+    }
+
     /** @dataProvider changes */
     public function test_any_other_value_is_refused(array $change): void
     {
@@ -43,6 +62,7 @@ final class OrderLinkTest extends TestCase
     {
         $link = $this->link(['key' => '']);
         self::assertFalse($link->accepts($link->token(), self::NOW));
+        self::assertFalse($link->isGenuine($link->token()));
         self::assertFalse($this->link()->accepts('', self::NOW));
     }
 }

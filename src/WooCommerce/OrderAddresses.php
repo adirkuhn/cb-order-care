@@ -4,6 +4,7 @@ namespace CbOrderCare\WooCommerce;
 
 use CbOrderCare\Domain\Address;
 use CbOrderCare\Domain\AddressRule;
+use CbOrderCare\Domain\OrderStage;
 use CbOrderCare\Domain\PageTexts;
 use CbOrderCare\Domain\ShippingKind;
 use CbOrderCare\Domain\Tracking;
@@ -35,6 +36,11 @@ final class OrderAddresses
     public static function isOpen(WC_Order $order): bool
     {
         return AddressRule::isOpen($order->get_status(), self::tracking($order));
+    }
+
+    public static function isSent(WC_Order $order): bool
+    {
+        return OrderStage::isSent($order->get_status(), self::tracking($order));
     }
 
     /** False for orders collected in the shop. */

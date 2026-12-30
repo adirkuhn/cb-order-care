@@ -38,27 +38,35 @@ final class MyOrderView
             . '</p><form method="post"><button>' . esc_html($texts->get('confirm_button')) . '</button></form></section>');
     }
 
+    /** All there is to see once the order is sent. */
+    public static function sent(WC_Order $order, PageTexts $texts): string
+    {
+        $title = $texts->get('title', $order->get_order_number());
+        $home = (string) get_option('home');
+        return self::page($texts, $title, '<section><h1>' . esc_html($title) . '</h1><p>' . esc_html($texts->get(OrderAddresses::isShipped($order) ? 'stage_sent' : 'stage_completed')) . '</p>'
+            . '<p><a class="button" href="' . esc_url(trailingslashit($home)) . '">' . esc_html($texts->get('back_to_shop', (string) wp_parse_url($home, PHP_URL_HOST))) . '</a></p></section>');
+    }
+
+    /** The link was ours but is too old: explains it and offers a new one by email. */
+    public static function expired(PageTexts $texts, string $maskedEmail, string $shopAddress, string $error = ''): string
+    {
+        $title = $texts->get('link_title');
+        return self::page($texts, $title, ($error === '' ? '' : '<p class="error" role="alert">' . esc_html($error) . '</p>')
+            . '<section><h1>' . esc_html($title) . '</h1><p>' . esc_html($texts->get('link_text', $maskedEmail)) . '</p>'
+            . '<form method="post"><p><button name="do" value="link">' . esc_html($texts->get('link_button')) . '</button></p></form>'
+            . '<p>' . esc_html($texts->get('link_help', $shopAddress)) . '</p></section>');
+    }
+
     /** @param array{error?: string, input?: array, fields?: string[]} $failed the form that was refused */
     public static function order(WC_Order $order, PageTexts $texts, string $done = '', array $failed = [], bool $editAddress = false, string $whatsAppUrl = '', string $shopWhatsApp = ''): string
     {
-        $tracking = OrderAddresses::tracking($order);
         $title = $texts->get('title', $order->get_order_number());
         $html = '<h1>' . esc_html($title) . '</h1>';
         $html .= $done === '' ? '' : '<p class="done" role="status">' . esc_html($done) . '</p>';
         $html .= self::language($texts);
         $html .= isset($failed['error']) ? '<p class="error" role="alert">' . esc_html($failed['error']) . '</p>' : '';
 
-        $stage = match (true) {
-            $order->get_status() === 'completed' => 'stage_completed',
-            $tracking !== null => 'stage_label',
-            $order->get_status() === 'processing' => 'stage_processing',
-            default => 'stage_other',
-        };
-        $html .= '<section><p>' . esc_html($texts->get($stage)) . '</p>';
-        if ($tracking !== null && $tracking->url !== '') {
-            $html .= '<p><a class="button" rel="noopener noreferrer" target="_blank" href="' . esc_url($tracking->url) . '">' . esc_html($texts->get('track', $tracking->carrier)) . '</a></p>';
-        }
-        $html .= '</section>';
+        $html .= '<section><p>' . esc_html($texts->get($order->get_status() === 'processing' ? 'stage_processing' : 'stage_other')) . '</p></section>';
         if ($whatsAppUrl !== '') {
             $html .= '<section id="whatsapp"><h2>' . esc_html($texts->get('whatsapp_title')) . '</h2><p>' . esc_html($texts->get('whatsapp_hint', $shopWhatsApp === '' ? '' : ' (+' . $shopWhatsApp . ')'))
                 . '</p><p><a class="button" rel="nofollow noreferrer" href="' . esc_url($whatsAppUrl) . '">' . esc_html($texts->get('whatsapp_button')) . '</a></p></section>';

@@ -39,6 +39,18 @@ final class PageTextsTest extends TestCase
         }
     }
 
+    public function test_expired_link_says_how_long_it_lasts_and_where_the_new_one_goes(): void
+    {
+        foreach (['pt' => '2 dias', 'nl' => '2 dagen', 'en' => '2 days'] as $lang => $days) {
+            foreach (['link_text', 'link_sent'] as $key) {
+                $text = PageTexts::in($lang)->get($key, 'a***@example.com');
+                self::assertStringContainsString($days, $text, "$lang $key");
+                self::assertStringContainsString('a***@example.com', $text, "$lang $key");
+            }
+            self::assertStringContainsString($days, PageTexts::in($lang)->get('mail_link_text'), $lang);
+        }
+    }
+
     public function test_languages_a_customer_can_choose(): void
     {
         self::assertSame(['pt' => 'Português', 'nl' => 'Nederlands', 'en' => 'English'], PageTexts::LANGUAGES);

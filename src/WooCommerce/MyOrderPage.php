@@ -4,6 +4,7 @@ namespace CbOrderCare\WooCommerce;
 
 use CbOrderCare\Domain\Address;
 use CbOrderCare\Domain\Attempts;
+use CbOrderCare\Domain\EmailMask;
 use CbOrderCare\Domain\PageTexts;
 use CbOrderCare\Domain\WhatsAppLink;
 use Throwable;
@@ -21,6 +22,7 @@ final class MyOrderPage
     private const EMAILS_PER_DAY = 3;
     private const ADDRESSES_PER_DAY = 5;
     private const LANGUAGES_PER_DAY = 10;
+    private const LINKS_PER_DAY = 3;
 
     public function __construct(private readonly ?WhatsAppLinks $whatsApp = null, private readonly string $shopWhatsApp = '')
     {
@@ -63,11 +65,18 @@ final class MyOrderPage
         if ($code !== '') {
             return $this->confirm($order, $code, $posted, $texts) ?? $invalid;
         }
-        if (!MyOrderLink::accepts($order, absint(self::param($_GET, 'x')), self::param($_GET, 't'))) {
+        [$expires, $token] = [absint(self::param($_GET, 'x')), self::param($_GET, 't')];
+        if (!MyOrderLink::isGenuine($order, $expires, $token)) {
             return $invalid;
         }
         // What the customer chose counts for the links in older emails too.
         $texts = PageTexts::in(OrderLanguage::of($order) ?: $texts->lang);
+        if (OrderAddresses::isSent($order)) {
+            return [200, MyOrderView::sent($order, $texts)]; // forms are ignored too
+        }
+        if (!MyOrderLink::accepts($order, $expires, $token)) {
+            return $this->expired($order, $posted && self::param($_POST, 'do') === 'link', $texts);
+        }
         if (!$posted && self::param($_GET, 'go') === 'whatsapp') {
             return $this->toWhatsApp($order, $texts);
         }
@@ -88,9 +97,38 @@ final class MyOrderPage
             return [422, MyOrderView::order($order, $texts, '', $result, false, $this->whatsAppUrl($order, $texts), $this->shopWhatsApp)];
         }
         $lang = OrderLanguage::of($order) ?: $texts->lang;
-        // A reload must not send the form again.
-        wp_safe_redirect(MyOrderLink::address(['o' => $order->get_id(), 'x' => self::param($_GET, 'x'), 'l' => $lang, 't' => self::param($_GET, 't'), 'done' => $result]), 303);
+        $this->backToPage($order, $lang, $result);
+    }
+
+    /** A reload must not send the form again. */
+    private function backToPage(WC_Order $order, string $lang, string $done): never
+    {
+        wp_safe_redirect(MyOrderLink::address(['o' => $order->get_id(), 'x' => self::param($_GET, 'x'), 'l' => $lang, 't' => self::param($_GET, 't'), 'done' => $done]), 303);
         exit;
+    }
+
+    /**
+     * Shows nothing of the order. The new link only goes to the order's own
+     * email, so having the old link is not enough to get in.
+     *
+     * @return array{int, string}
+     */
+    private function expired(WC_Order $order, bool $asked, PageTexts $texts): array
+    {
+        $shop = OrderMails::shopAddress();
+        $email = $order->get_billing_email();
+        if (!$asked) {
+            return self::param($_GET, 'done') === 'link'
+                ? [200, MyOrderView::message($texts, $texts->get('link_sent_title'), $texts->get('link_sent', EmailMask::of($email)))]
+                : [403, MyOrderView::expired($texts, EmailMask::of($email), $shop)];
+        }
+        if (!$this->attempt($order, 'link', self::LINKS_PER_DAY)) {
+            return [429, MyOrderView::expired($texts, EmailMask::of($email), $shop, $texts->get('error_limit', $shop))];
+        }
+        if (!OrderMails::toCustomer($email, $order, $texts->lang, 'link', [$texts->get('mail_link_text')], MyOrderLink::url($order, $texts->lang), $texts->get('button'))) {
+            return [503, MyOrderView::expired($texts, EmailMask::of($email), $shop, $texts->get('error_mail', $shop))];
+        }
+        $this->backToPage($order, $texts->lang, 'link');
     }
 
     private function whatsAppUrl(WC_Order $order, PageTexts $texts): string

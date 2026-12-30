@@ -3,6 +3,7 @@
 use CbOrderCare\Domain\AddressRule;
 use CbOrderCare\Domain\Attempts;
 use CbOrderCare\Domain\EmailMask;
+use CbOrderCare\Domain\OrderStage;
 use CbOrderCare\Domain\Tracking;
 use PHPUnit\Framework\TestCase;
 
@@ -34,6 +35,19 @@ final class OrderStageTest extends TestCase
         self::assertFalse(AddressRule::isOpen('on-hold', null), 'the shop goes on hold with the label');
         self::assertFalse(AddressRule::isOpen('completed', null));
         self::assertFalse(AddressRule::isOpen('processing', Tracking::fromNotes(['Enviado via PostNL, rastreio 3S1'])));
+    }
+
+    public function test_sent_once_completed_or_with_a_label(): void
+    {
+        $label = Tracking::fromNotes(['Enviado via PostNL, rastreio 3S1']);
+        self::assertTrue(OrderStage::isSent('completed', null));
+        self::assertTrue(OrderStage::isSent('on-hold', $label), 'the shop goes on hold with the label');
+        self::assertTrue(OrderStage::isSent('processing', $label));
+        self::assertFalse(OrderStage::isSent('processing', null));
+        self::assertFalse(OrderStage::isSent('on-hold', null), 'waiting for payment');
+        foreach (['cancelled', 'refunded', 'failed'] as $status) {
+            self::assertFalse(OrderStage::isSent($status, $label), $status);
+        }
     }
 
     public function test_shipping_address_must_keep_the_same_costs_and_be_served(): void
