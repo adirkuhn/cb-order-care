@@ -2,6 +2,7 @@
 
 namespace CbOrderCare\WooCommerce;
 
+use CbOrderCare\Domain\DeliveryRules;
 use CbOrderCare\Domain\MessageHtml;
 use CbOrderCare\Domain\OrderMessage;
 use CbOrderCare\Domain\PageTexts;
@@ -56,6 +57,17 @@ final class OrderReceivedEmail
         echo $plainText
             ? wp_strip_all_tags(implode("\n\n", $message->paragraphs())) . "\n\n" . $texts->get('button') . ': ' . esc_url_raw($url) . "\n\n" // text/plain: no HTML entities
             : MessageHtml::render($message, $url, $texts->get('button')); // escapes every text itself
+        if ($message->rules !== null) {
+            self::renderRules($message->rules, TermsPage::url($texts->lang), (bool) $plainText);
+        }
+    }
+
+    private static function renderRules(DeliveryRules $rules, string $termsUrl, bool $plainText): void
+    {
+        $paragraphs = $rules->paragraphs(OrderMails::shopAddress());
+        echo $plainText
+            ? $rules->title . "\n\n" . wp_strip_all_tags(implode("\n\n", $paragraphs)) . "\n\n" . ($termsUrl === '' ? '' : $rules->linkLabel . ': ' . esc_url_raw($termsUrl) . "\n\n")
+            : MessageHtml::info($rules->title, $paragraphs, $termsUrl, $rules->linkLabel); // escapes every text itself
     }
 
     public function renderAddressLink(mixed $order, mixed $sentToAdmin = false, mixed $plainText = false, mixed $email = null): void

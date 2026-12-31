@@ -6,6 +6,7 @@ use CbOrderCare\Domain\Settings;
 use CbOrderCare\WooCommerce\EmailDates;
 use CbOrderCare\WooCommerce\MyOrderPage;
 use CbOrderCare\WooCommerce\OrderReceivedEmail;
+use CbOrderCare\WooCommerce\TermsPage;
 use CbOrderCare\WooCommerce\WhatsAppLinks;
 use DateTimeImmutable;
 
@@ -33,6 +34,7 @@ final class Plugin
         $email = new OrderReceivedEmail($settings, $whatsApp);
         if ($settings->mode !== Settings::MODE_OFF) {
             $email->register();
+            (new TermsPage())->register();
             (new EmailDates($settings))->register();
             (new MyOrderPage($whatsApp, $settings->whatsApp))->register();
         }

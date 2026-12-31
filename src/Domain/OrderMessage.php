@@ -49,6 +49,7 @@ final class OrderMessage
         public readonly array $intro,
         public readonly ?ExpectedDelivery $delivery = null,
         public readonly string $notice = '',
+        public readonly ?DeliveryRules $rules = null,
     ) {
     }
 
@@ -71,10 +72,11 @@ final class OrderMessage
             [$text['thanks'], sprintf($text['ship'], $min === $max ? (string) $max : "$min-$max")],
             new ExpectedDelivery($text['label'], $from, $to, sprintf($text['deliver'], $from, $to)),
             $holiday === null ? '' : sprintf($text['holiday'], $holiday->name($lang)),
+            DeliveryRules::in($lang),
         );
     }
 
-    /** @return string[] everything as plain text, one paragraph each */
+    /** @return string[] everything but the delivery rules as plain text, one paragraph each */
     public function paragraphs(): array
     {
         $delivery = $this->delivery === null ? [] : [$this->delivery->sentence];

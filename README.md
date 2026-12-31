@@ -1,7 +1,7 @@
 # CB Order Care
 
 - **Shop calendar**: holidays (name in pt/nl/en, days of notice, closed or not) and closed days.
-- **Order received email** (`customer_processing_order`): thank you, shipping time, expected delivery and a holiday notice, in the order's language. Modes: off, test (listed addresses only), live. Pickup and booked frozen deliveries only get the thank you; POS orders get nothing.
+- **Order received email** (`customer_processing_order`): thank you, shipping time, expected delivery and a holiday notice, in the order's language. Modes: off, test (listed addresses only), live. Pickup and booked frozen deliveries only get the thank you; POS orders get nothing. Parcel orders also get a box with the delivery rules (someone must sign, pickup point, shipping cost not refunded when a parcel comes back, full refund before shipping), with a link to `#entrega` on the shop's terms page (WooCommerce → Settings → Advanced). At the checkout, the terms link opens that page instead of showing its text inside the form.
 
 - **My order page**: a private link in that email (signed, 2 days, no login; an expired link offers a button that emails a new one to the address of the order) to choose the language of the messages (saved on the order as `_cb_lang`, the key cb-i18n uses), correct the email address (confirmed on the new address, then approved by the shop) and correct the billing and shipping address while the order is "processing". Customer and shop get an email about every change. Once the order has a shipping label or is completed, the page only says that it was sent. The page has no scripts and is never cached or indexed.
 

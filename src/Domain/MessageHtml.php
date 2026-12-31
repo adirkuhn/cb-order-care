@@ -34,6 +34,26 @@ final class MessageHtml
         return self::action($question, $url, $label);
     }
 
+    /**
+     * A box with a title, for what the customer must not miss.
+     *
+     * @param string[] $paragraphs
+     */
+    public static function info(string $title, array $paragraphs, string $linkUrl = '', string $linkLabel = ''): string
+    {
+        $html = '<table cellpadding="0" cellspacing="0" border="0" width="100%" role="presentation" style="margin:0 0 32px;border-collapse:separate;">'
+            . '<tr><td bgcolor="#fff8e5" style="padding:20px;background-color:#fff8e5;border:1px solid #f0d58c;border-radius:6px;text-align:left;">'
+            . '<p style="margin:0 0 12px;font-weight:bold;color:#5c4300;">&#8505;&#65039; ' . self::escape($title) . '</p>';
+        foreach ($paragraphs as $paragraph) {
+            $html .= '<p style="margin:0 0 12px;font-size:14px;line-height:1.5;color:#3d3420;">' . self::escape($paragraph) . '</p>';
+        }
+        if ($linkUrl !== '') {
+            $html .= '<p style="margin:0;font-size:14px;"><a href="' . self::escape($linkUrl) . '" style="color:#1a5c2c;font-weight:bold;">' . self::escape($linkLabel) . '</a></p>';
+        }
+
+        return $html . '</td></tr></table>';
+    }
+
     /** A question with a button, for the end of the email. */
     public static function action(string $question, string $url, string $label): string
     {
