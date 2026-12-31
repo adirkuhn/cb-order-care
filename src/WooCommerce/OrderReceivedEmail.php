@@ -99,7 +99,7 @@ final class OrderReceivedEmail
 
     private function isFor(WC_Order $order): bool
     {
-        return $this->settings->isActiveFor($order->get_billing_email()) && !$this->isPos($order);
+        return $this->settings->isActiveFor($order->get_billing_email()) && !OrderSource::isPos($order);
     }
 
     private function message(WC_Order $order): ?OrderMessage
@@ -125,10 +125,5 @@ final class OrderReceivedEmail
     private static function lang(): string
     {
         return substr(determine_locale(), 0, 2);
-    }
-
-    private function isPos(WC_Order $order): bool
-    {
-        return in_array('akantio_pos', [$order->get_created_via(), $order->get_meta('created_via')], true);
     }
 }

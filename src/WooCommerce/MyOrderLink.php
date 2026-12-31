@@ -51,10 +51,10 @@ final class MyOrderLink
         return self::link($order, $expires)->isGenuine($token);
     }
 
-    public static function address(array $args): string
+    public static function address(array $args, string $endpoint = self::ENDPOINT): string
     {
         // The home option, not home_url(): translation plugins add a language to that.
-        return add_query_arg(array_map('rawurlencode', array_map('strval', ['wc-api' => self::ENDPOINT] + $args)), trailingslashit((string) get_option('home')));
+        return add_query_arg(array_map('rawurlencode', array_map('strval', ['wc-api' => $endpoint] + $args)), trailingslashit((string) get_option('home')));
     }
 
     private static function link(WC_Order $order, int $expires): OrderLink

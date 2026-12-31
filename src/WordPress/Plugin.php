@@ -8,6 +8,7 @@ use CbOrderCare\WooCommerce\MyOrderPage;
 use CbOrderCare\WooCommerce\OrderReceivedEmail;
 use CbOrderCare\WooCommerce\TermsPage;
 use CbOrderCare\WooCommerce\WhatsAppLinks;
+use CbOrderCare\WooCommerce\WithdrawalPage;
 use DateTimeImmutable;
 
 final class Plugin
@@ -38,6 +39,7 @@ final class Plugin
             (new EmailDates($settings))->register();
             (new MyOrderPage($whatsApp, $settings->whatsApp))->register();
         }
+        (new WithdrawalPage())->register(); // required by law, whatever the mode of the emails
         if (is_admin()) {
             (new EmailPreview($settings, $email, $whatsApp))->register();
             $approvals = new EmailApprovals();

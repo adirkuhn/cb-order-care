@@ -7,6 +7,8 @@
 
 - **Tracking on WhatsApp** (optional): with the address of CommerceOS and a *server* API key, the page gets a button, with an explanation, and the email a link to it. The button asks CommerceOS for a one-time link when tapped and goes on to WhatsApp with the message ready. The link is never stored, logged or put in the email. Parcels only.
 
+- **Withdrawal page** (`/?wc-api=cboc-withdraw`): the function to withdraw from an online purchase that EU law requires. Order number and email, then a confirmation; the customer gets a receipt with date and time at the order's own address, the shop an email, the order a note and `_cboc_withdrawals`. It never cancels or refunds, and it does not check the 14 days. Linked from the `footer-menu` of the theme and from the "my order" page; always on, whatever the mode of the emails.
+
 Settings: WooCommerce → Calendário e pedidos, with a preview of the whole email in pt, nl and en. The preview uses an example order that is never saved, and sends nothing.
 
 ## For other plugins

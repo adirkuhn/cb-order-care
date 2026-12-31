@@ -16,9 +16,9 @@ final class MyOrderView
     private const CSS = 'body{margin:0;background:#f6f7f6;color:#222;font:16px/1.5 system-ui,sans-serif}main{max-width:560px;margin:0 auto;padding:24px 16px 48px}'
         . 'header{font-weight:700;color:#1a5c2c;margin-bottom:16px}h1{font-size:26px;margin:0 0 8px}h2{font-size:19px;margin:0 0 8px}'
         . 'section{background:#fff;border:1px solid #dde3de;border-radius:8px;padding:20px;margin:0 0 16px}p{margin:0 0 12px}'
-        . 'label{display:block;margin:0 0 12px}label.check{display:flex;gap:8px;align-items:center}input:not([type=checkbox]),select{box-sizing:border-box;width:100%;padding:10px;font:inherit;border:1px solid #8a938c;border-radius:6px;margin-top:4px;background:#fff}'
+        . 'label{display:block;margin:0 0 12px}label.check{display:flex;gap:8px;align-items:center}input:not([type=checkbox]),select,textarea{box-sizing:border-box;width:100%;padding:10px;font:inherit;border:1px solid #8a938c;border-radius:6px;margin-top:4px;background:#fff}'
         . '[aria-invalid=true]{border:2px solid #b3261e!important}button,summary,a.button{font:inherit;font-weight:600;cursor:pointer}'
-        . 'button,a.button{display:inline-block;padding:10px 18px;border:0;border-radius:6px;background:#1a6b33;color:#fff;text-decoration:none}strong.copy{-webkit-user-select:all;user-select:all;overflow-wrap:anywhere}p.buttons{display:flex;flex-wrap:wrap;gap:12px}button.plain{background:#e6efe8;color:#1a5c2c}'
+        . 'button,a.button{display:inline-block;padding:10px 18px;border:0;border-radius:6px;background:#1a6b33;color:#fff;text-decoration:none}strong.copy{-webkit-user-select:all;user-select:all;overflow-wrap:anywhere}p.buttons{display:flex;flex-wrap:wrap;gap:12px}button.plain,a.plain{background:#e6efe8;color:#1a5c2c}'
         . 'summary{color:#1a5c2c;padding:8px 0}:focus-visible{outline:3px solid #f0a500;outline-offset:2px}.done,.error{padding:12px 16px;border-radius:6px;margin:0 0 16px}.done{background:#e3f3e7}.error{background:#fbe9e7}';
 
     private const AUTOCOMPLETE = [
@@ -44,7 +44,7 @@ final class MyOrderView
         $title = $texts->get('title', $order->get_order_number());
         $home = (string) get_option('home');
         return self::page($texts, $title, '<section><h1>' . esc_html($title) . '</h1><p>' . esc_html($texts->get(OrderAddresses::isShipped($order) ? 'stage_sent' : 'stage_completed')) . '</p>'
-            . '<p><a class="button" href="' . esc_url(trailingslashit($home)) . '">' . esc_html($texts->get('back_to_shop', (string) wp_parse_url($home, PHP_URL_HOST))) . '</a></p></section>');
+            . '<p><a class="button" href="' . esc_url(trailingslashit($home)) . '">' . esc_html($texts->get('back_to_shop', (string) wp_parse_url($home, PHP_URL_HOST))) . '</a></p></section>' . WithdrawalView::link($texts, (string) $order->get_order_number()));
     }
 
     /** The link was ours but is too old: explains it and offers a new one by email. */
@@ -77,7 +77,7 @@ final class MyOrderView
         if ($shipped) {
             $html .= self::address($order, 'shipping', $texts, $failed, $editAddress, $shopWhatsApp);
         }
-        return self::page($texts, $title, $html . self::address($order, 'billing', $texts, $failed, $editAddress && !$shipped, $shopWhatsApp) . '</div>');
+        return self::page($texts, $title, $html . self::address($order, 'billing', $texts, $failed, $editAddress && !$shipped, $shopWhatsApp) . '</div>' . WithdrawalView::link($texts, (string) $order->get_order_number()));
     }
 
     /** Each language in its own words, so it can be found by someone who cannot read the page. */
@@ -168,7 +168,7 @@ final class MyOrderView
         return $html . '</select>';
     }
 
-    private static function page(PageTexts $texts, string $title, string $body): string
+    public static function page(PageTexts $texts, string $title, string $body): string
     {
         return '<!DOCTYPE html><html lang="' . esc_attr($texts->lang) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<meta name="robots" content="noindex,nofollow"><title>' . esc_html($title) . '</title><style>' . self::CSS . '</style></head><body><main><header>'

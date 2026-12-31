@@ -42,13 +42,19 @@ final class MyOrderPage
             wc_get_logger()->error('My order page: ' . $e->getMessage(), ['source' => 'cb-order-care']);
             [$status, $html] = [500, MyOrderView::message($texts, $texts->get('expired_title'), $texts->get('error_mail', OrderMails::shopAddress()))];
         }
+        self::send($status, $html);
+    }
+
+    /** @param string $html escaped by the views */
+    public static function send(int $status, string $html): never
+    {
         status_header($status);
         nocache_headers();
         header('Content-Type: text/html; charset=utf-8');
         header('X-Robots-Tag: noindex, nofollow');
         header('Referrer-Policy: no-referrer');
         header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
-        echo $html; // MyOrderView escapes every value
+        echo $html;
         exit;
     }
 
